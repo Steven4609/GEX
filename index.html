@@ -227,7 +227,7 @@ const S = {
       vol: (v, o, x) => `成交 ${v} 张 / 原未平仓 ${o}${x ? `（${x} 倍）` : ''}`, exp: d => `${d} 到期`,
       meta: (p, px, otm, dl, iv) => `成交价 $${px}${otm != null ? ` · ${otm >= 0 ? '价外' : '价内'} ${Math.abs(otm).toFixed(1)}%` : ''}${dl != null ? ` · delta ${dl}` : ''}${iv ? ` · IV ${iv}%` : ''}`,
       isNew: '成交超过原仓 1.5 倍', side: {ask: '最后一笔偏买方', bid: '最后一笔偏卖方', mid: '最后一笔在中间价'},
-      legs: l => `可能同一组合：${l}`, conf: d => `上一交易日（${d}）异动合约核对`, confNote: '用今天的未平仓量对比当时的未平仓量：增加量达到当时成交量一半以上，才算确认开了新仓。',
+      legs: l => `可能同一组合：${l}`, conf: d => d ? `上一交易日（${d}）异动合约核对` : '上一交易日异动合约核对', confNote: '用今天的未平仓量对比当时的未平仓量：增加量达到当时成交量一半以上，才算确认开了新仓。',
       confCols: ['合约', '当时成交', '当时未平仓', '现在未平仓', '变化', '结论'], st: {opened: '确认新开仓', partly: '部分开仓', notOpened: '未增加（多为平仓或换手）'},
       confNone: '从下一个交易日起显示（需要前一交易日的记录）。',
       foot: '异动合约的筛选：排除当天到期和深度价内（|delta| > 0.95）；成交 ≥ 500 张、金额 ≥ $50 万（SPY / QQQ / IWM 为 $200 万），且成交量 ≥ 原未平仓量 1.5 倍；另加金额特别大的合约（个股 ≥ $500 万，ETF ≥ $2000 万）。每只标的最多 8 个。“可能同一组合”指同一到期日、成交量相差 5% 以内的其他合约。金额 = 成交量 × 最后成交价 × 100。不构成投资建议。',
@@ -287,7 +287,7 @@ const S = {
       vol: (v, o, x) => `${v} contracts vs ${o} open interest${x ? ` (${x}×)` : ''}`, exp: d => `exp ${d}`,
       meta: (p, px, otm, dl, iv) => `Price $${px}${otm != null ? ` · ${Math.abs(otm).toFixed(1)}% ${otm >= 0 ? 'OTM' : 'ITM'}` : ''}${dl != null ? ` · delta ${dl}` : ''}${iv ? ` · IV ${iv}%` : ''}`,
       isNew: 'Volume > 1.5× OI', side: {ask: 'Last trade near ask', bid: 'Last trade near bid', mid: 'Last trade at mid'},
-      legs: l => `Possible same combo: ${l}`, conf: d => `Check of the previous session's (${d}) unusual contracts`, confNote: "Today's open interest vs. the open interest then: only an increase of at least half the traded volume counts as confirmed new positions.",
+      legs: l => `Possible same combo: ${l}`, conf: d => d ? `Check of the previous session's (${d}) unusual contracts` : "Check of the previous session's unusual contracts", confNote: "Today's open interest vs. the open interest then: only an increase of at least half the traded volume counts as confirmed new positions.",
       confCols: ['Contract', 'Volume then', 'OI then', 'OI now', 'Change', 'Verdict'], st: {opened: 'Opened (confirmed)', partly: 'Partly opened', notOpened: 'No increase (likely closing or turnover)'},
       confNone: 'Shown from the next trading day (needs the previous session\'s record).',
       foot: 'Unusual contracts: same-day expiries and deep ITM (|delta| > 0.95) excluded; volume ≥ 500, premium ≥ $0.5M ($2M for SPY / QQQ / IWM) and volume ≥ 1.5× open interest; plus very large trades (≥ $5M single stocks, ≥ $20M ETFs). Up to 8 per ticker. "Possible same combo" = other contracts with the same expiry and volume within 5%. Premium = volume × last price × 100. Not investment advice.',
@@ -517,7 +517,7 @@ function flowHtml(r, hdLine) {
   }
   // previous-session confirmation
   const cf = f.confirm;
-  h += `<div class="sec">${cf ? esc(F.conf(md(cf.session))) : esc(F.conf('—'))}</div><div class="c glass">`;
+  h += `<div class="sec">${cf ? esc(F.conf(md(cf.session))) : esc(F.conf(''))}</div><div class="c glass">`;
   if (!cf || !cf.items.length) h += `<div class="sub">${F.confNone}</div>`;
   else {
     h += `<div class="sub">${esc(F.confNote)}</div><div class="tblwrap"><table class="ftab"><thead><tr>${F.confCols.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>`;
