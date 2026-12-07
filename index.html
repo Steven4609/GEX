@@ -224,10 +224,10 @@ const S = {
     newsSrc: '标题来自 CNBC、Bloomberg、Reuters、WSJ、MarketWatch、Barron’s、FT、Yahoo Finance 等（经 Google News 和 Yahoo Finance RSS），只取标题和链接，原文请点开阅读。中文标题为机器翻译（Google 翻译），下方灰字是英文原标题。标签按标题关键词自动标注，有标签的优先列出，不代表重要性判断。',
     watchFoot: '期权数据：CBOE 延迟行情。不构成投资建议。',
     mk: {
-      sec: '全市场期权异动', note: (d, n) => `从全美期权市场里找出来的，不含下面已覆盖的 SPY / QQQ / IWM、8 家大型科技股和自选股。成交倍数 = 今天的期权成交量（按 Cboe 旗下 4 家交易所的实时成交，用该股平时在这 4 家的份额折算成全市场）÷ 近 ${n} 个交易日的平均成交量（OCC 数据，截至 ${d}）。`,
-      flag: '期权异动', earn: d => `财报 ${d}`, rv: (x, v) => x != null ? `期权成交约 ${v} 张，是 20 日均量的 ${x} 倍` : `期权成交约 ${v} 张，平时几乎没有期权成交`,
+      sec: '全市场期权异动', note: (d, n) => `从全美期权市场里找出来的，不含下面已覆盖的 SPY / QQQ / IWM、8 家大型科技股和自选股。先用 Cboe 旗下 4 家交易所的实时成交从 3000 多只标的里选出约 40 只候选，再抓它们的期权链。成交倍数 = 今天全市场的期权成交量 ÷ 近 ${n} 个交易日的平均成交量（OCC 数据，截至 ${d}）。`,
+      flag: '期权异动', bigNew: '大额新仓', earn: d => `财报 ${d}`, rv: (x, v) => x != null ? `期权成交 ${v} 张，是 20 日均量的 ${x} 倍` : `期权成交 ${v} 张，平时几乎没有期权成交`,
       callShare: p => `call 占 ${p}%`, newP: (a, c) => `新开仓大单 ${a}${a !== '$0K' ? `（call ${c}）` : ''}`, none: '这次没有找到符合条件的股票。', err: e => `全市场扫描没有完成：${e}`,
-      rule: '“期权异动”标记：成交倍数 ≥ 3 且新开仓大单 ≥ $100 万，或成交倍数 ≥ 5；平时几乎没有期权成交的股票，新开仓大单 ≥ $100 万也标记。按标记、成交倍数和新开仓金额排序，最多 25 只。成交倍数高常见于财报前、并购传闻、重大新闻，带“财报”标签的要结合财报日期看。',
+      rule: '“期权异动”标记：成交倍数 ≥ 3 且新开仓大单 ≥ $100 万，或成交倍数 ≥ 5；平时几乎没有期权成交的股票，新开仓大单 ≥ $100 万也标记。“大额新仓”标记：新开仓大单合计 ≥ $1000 万（不论成交倍数）。新开仓大单指成交 ≥ 500 张、金额 ≥ $50 万、成交量 ≥ 原未平仓 1.5 倍的合约。按标记、成交倍数和新开仓金额排序，最多 25 只。成交倍数高常见于财报前、并购传闻、重大新闻，带“财报”标签的要结合财报日期看。',
       ctr: (cp, K, e, v, o, p, sd) => `${cp} $${K} · ${e} 到期 · ${v} 张 / 原仓 ${o} · ${p}${sd ? ' · ' + sd : ''}`, sd: {ask: '偏买方', bid: '偏卖方', mid: '中间价'},
     },
     fl: {
@@ -291,10 +291,10 @@ const S = {
     newsSrc: 'Headlines from CNBC, Bloomberg, Reuters, WSJ, MarketWatch, Barron’s, FT, Yahoo Finance and others (via Google News and Yahoo Finance RSS); titles and links only, open to read. Tags come from title keywords and tagged items are listed first; they are not a judgement of importance.',
     watchFoot: 'Options data: CBOE delayed quotes. Not investment advice.',
     mk: {
-      sec: 'Market-wide unusual options activity', note: (d, n) => `Found across the whole US options market, excluding SPY / QQQ / IWM, the 8 mega caps and your watchlist (covered below). Volume multiple = today's option volume (live volume on the four Cboe exchanges, scaled to the whole market by the stock's usual Cboe share) ÷ its average over the last ${n} sessions (OCC data, through ${d}).`,
-      flag: 'Unusual', earn: d => `Earnings ${d}`, rv: (x, v) => x != null ? `~${v} contracts, ${x}× the 20-day average` : `~${v} contracts; normally almost no options volume`,
+      sec: 'Market-wide unusual options activity', note: (d, n) => `Found across the whole US options market, excluding SPY / QQQ / IWM, the 8 mega caps and your watchlist (covered below). About 40 candidates are picked from 3,000+ underlyings using live volume on the four Cboe exchanges, then their option chains are pulled. Volume multiple = today's market-wide option volume ÷ its average over the last ${n} sessions (OCC data, through ${d}).`,
+      flag: 'Unusual', bigNew: 'Big new position', earn: d => `Earnings ${d}`, rv: (x, v) => x != null ? `${v} contracts, ${x}× the 20-day average` : `${v} contracts; normally almost no options volume`,
       callShare: p => `calls ${p}%`, newP: (a, c) => `New-position big trades ${a}${a !== '$0K' ? ` (calls ${c})` : ''}`, none: 'No stocks met the criteria this time.', err: e => `The market-wide scan did not finish: ${e}`,
-      rule: '"Unusual" flag: volume multiple ≥ 3 with new-position big trades ≥ $1M, or multiple ≥ 5; stocks that normally trade almost no options are flagged when new-position big trades ≥ $1M. Sorted by flag, multiple and new-position premium; up to 25. High multiples are common before earnings, on deal rumours or big news; check the earnings tag.',
+      rule: '"Unusual" flag: volume multiple ≥ 3 with new-position big trades ≥ $1M, or multiple ≥ 5; stocks that normally trade almost no options are flagged when new-position big trades ≥ $1M. "Big new position": new-position big trades ≥ $10M in total, whatever the multiple. New-position big trades = contracts with ≥ 500 traded, ≥ $0.5M premium and volume ≥ 1.5× open interest. Sorted by flag, multiple and new-position premium; up to 25. High multiples are common before earnings, on deal rumours or big news; check the earnings tag.',
       ctr: (cp, K, e, v, o, p, sd) => `${cp} $${K} · exp ${e} · ${v} vs OI ${o} · ${p}${sd ? ' · ' + sd : ''}`, sd: {ask: 'near ask', bid: 'near bid', mid: 'mid'},
     },
     fl: {
@@ -503,7 +503,7 @@ function marketHtml(r) {
   h += '<div class="grid">';
   for (const x of m.items) {
     const fmtK = K => K % 1 ? K.toFixed(1) : K;
-    h += `<div class="c glass mkc"><div class="top"><div style="min-width:0"><span class="px" style="font-size:19px">${esc(x.t)}</span>${x.chg != null ? `<span class="chg" style="color:var(--${x.chg >= 0 ? 'up' : 'dn'})">${sp(x.chg)}%</span>` : ''}<div class="nm2">${esc(x.name || '')}${x.S ? ` · $${f2(x.S)}` : ''}</div></div><div class="flags">${x.flag ? `<span class="badge" style="background:var(--dnb);color:var(--dn)">${M.flag}</span>` : ''}${x.earn ? `<span class="chip" style="--cc:#c26a00">${esc(M.earn(md(x.earn)))}</span>` : ''}</div></div>`;
+    h += `<div class="c glass mkc"><div class="top"><div style="min-width:0"><span class="px" style="font-size:19px">${esc(x.t)}</span>${x.chg != null ? `<span class="chg" style="color:var(--${x.chg >= 0 ? 'up' : 'dn'})">${sp(x.chg)}%</span>` : ''}<div class="nm2">${esc(x.name || '')}${x.S ? ` · $${f2(x.S)}` : ''}</div></div><div class="flags">${x.flag ? `<span class="badge" style="background:var(--dnb);color:var(--dn)">${M.flag}</span>` : ''}${x.bigNew ? `<span class="badge" style="background:rgba(10,108,255,.14);color:var(--ac)">${M.bigNew}</span>` : ''}${x.earn ? `<span class="chip" style="--cc:#c26a00">${esc(M.earn(md(x.earn)))}</span>` : ''}</div></div>`;
     const rv = x.rvol != null ? x.rvol.toFixed(1) : null;
     h += `<div class="sub" style="margin-top:8px"><b style="color:var(--fg)">${esc(M.rv(rv, fInt(x.est)))}</b> · ${esc(M.callShare(Math.round(x.callShare * 100)))}<br>${esc(M.newP(fUSD(x.newPrem), fUSD(x.newCall)))}</div>`;
     for (const o of (x.top || []).slice(0, 3)) {

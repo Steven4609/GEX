@@ -163,14 +163,21 @@ def scan(session: str, now: datetime, cal, sess, chain_getter, exclude, names_fn
         newp = sum(x["prem"] for x in res["top"] if x["new"])
         newc = sum(x["prem"] for x in res["top"] if x["new"] and x["cp"] == "C")
         tot = (res["callPrem"] - res["zdCallPrem"]) + (res["putPrem"] - res["zdPutPrem"])
-        rv = r["rvol"]
+        # CBOE 期权链里的成交量是全市场合计（不止 Cboe 4 家），用它重算今天的成交量和成交倍数，比按份额折算准
+        vol = res["callVol"] + res["putVol"]
+        if vol < 2000:
+            continue
+        r["est"] = vol
+        r["callShare"] = round(res["callVol"] / vol, 3)
+        rv = r["rvol"] = round(vol / r["avg"], 2) if r["avg"] >= 300 else None
         flag = (rv is not None and ((rv >= 3 and newp >= 1e6) or rv >= 5)) or (rv is None and newp >= 1e6)
-        score = (rv if rv is not None else 5) * math.log10(max(newp, 1e4) / 1e4 + 1)
-        out.append({**r, "S": res["S"], "chg": res["chg"], "ts": res["ts"], "callPrem": res["callPrem"], "putPrem": res["putPrem"],
+        big_new = newp >= 1e7
+        score = (rv if rv is not None else 5) * math.log10(max(newp, 1e4) / 1e4 + 1) + (5 if big_new else 0)
+        out.append({**r, "S": res["S"], "bigNew": big_new, "chg": res["chg"], "ts": res["ts"], "callPrem": res["callPrem"], "putPrem": res["putPrem"],
                     "zdCallPrem": res["zdCallPrem"], "zdPutPrem": res["zdPutPrem"], "premTotal": round(tot), "newPrem": round(newp), "newCall": round(newc),
                     "top": res["top"][:5], "flag": bool(flag), "score": round(score, 3)})
         time.sleep(0.5)
-    out.sort(key=lambda x: (-x["flag"], -x["score"]))
+    out.sort(key=lambda x: (-(x["flag"] or x["bigNew"]), -x["score"]))
     out = out[:25]
     if names_fn:
         for x in out:
