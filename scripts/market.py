@@ -144,11 +144,12 @@ def scan(session: str, now: datetime, cal, sess, chain_getter, exclude, names_fn
         rows.append({"t": u, "est": round(est), "cboe": a["vol"], "share": round(share, 3), "avg": round(base), "rvol": None if rvol is None else round(rvol, 2),
                      "callShare": round(a["call"] / a["vol"], 3), "premCboe": round(a["prem"]), "maxContract": {"cp": bigc[0][0], "exp": bigc[0][1], "K": bigc[0][2], "vol": bigc[1][0], "prem": round(bigc[1][1])}})
     # candidates: highest volume multiples, plus names with one very large contract on the Cboe exchanges
-    by_rvol = sorted([r for r in rows if r["rvol"] is not None], key=lambda r: -r["rvol"])[:30]
-    new_names = sorted([r for r in rows if r["rvol"] is None], key=lambda r: -r["est"])[:5]  # 平时几乎没有期权成交、今天突然放量
-    by_big = sorted(rows, key=lambda r: -r["maxContract"]["prem"])[:15]
-    cand = {r["t"]: r for r in by_rvol + new_names + by_big}
-    cands = sorted(cand.values(), key=lambda r: -(r["rvol"] or 99))[:max_chains]
+    # 候选：成交倍数最高的 18 只、平时几乎没有期权成交而今天放量的 3 只、单个合约成交金额最大的 9 只（多为大公司的大单）
+    by_rvol = sorted([r for r in rows if r["rvol"] is not None], key=lambda r: -r["rvol"])[:18]
+    new_names = sorted([r for r in rows if r["rvol"] is None], key=lambda r: -r["est"])[:3]
+    by_big = sorted(rows, key=lambda r: -r["maxContract"]["prem"])[:9]
+    cand = {r["t"]: r for r in by_big + by_rvol + new_names}
+    cands = list(cand.values())[:max_chains]
     log(f"  全市场：今天 Cboe 4 家有成交的标的 {len(today)} 只，候选 {len(cands)} 只；OCC 历史 {len(hist)} 天（最近 {last_day}）")
     out, errors = [], []
     for r in cands:
@@ -175,7 +176,7 @@ def scan(session: str, now: datetime, cal, sess, chain_getter, exclude, names_fn
         score = (rv if rv is not None else 5) * math.log10(max(newp, 1e4) / 1e4 + 1) + (5 if big_new else 0)
         out.append({**r, "S": res["S"], "src": res["src"], "bigNew": big_new, "chg": res["chg"], "ts": res["ts"], "callPrem": res["callPrem"], "putPrem": res["putPrem"],
                     "zdCallPrem": res["zdCallPrem"], "zdPutPrem": res["zdPutPrem"], "premTotal": round(tot), "newPrem": round(newp), "newCall": round(newc),
-                    "top": res["top"][:5], "flag": bool(flag), "score": round(score, 3)})
+                    "top": res["top"][:5], "most": res["most"], "flag": bool(flag), "score": round(score, 3)})
         time.sleep(0.5)
     out.sort(key=lambda x: (-(x["flag"] or x["bigNew"]), -x["score"]))
     out = out[:25]
