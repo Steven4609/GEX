@@ -15,11 +15,13 @@ SPY / QQQ 和自选股的伽马敞口（GEX）小报。**每个交易日收盘�
 | `data/latest.json` | 最新一份报告的全部数据 |
 | `data/reports/*.json` | 历史报告（保留 30 天），网页右上角下拉菜单可切换最近 5 份 |
 | `data/translate_cache.json` | 新闻标题的中文翻译缓存 |
+| `data/occ/YYYY-MM-DD.csv.gz` | OCC 每天各标的期权成交量（保留 40 天），用来算全市场扫描的 20 日均量 |
 | `data/flow_history.json` | 最近 10 个交易日列出的异动合约，用于次日核对未平仓量 |
 | `data/tracking.csv` | 触发位跟踪表：每份报告的触发位、预测几率，盘后自动回填实际结果 |
 | `scripts/run.py` | 主脚本：判断交易日和时段、抓期权链、写结果、更新跟踪表 |
 | `scripts/compute.mjs` | 计算核心（与 Claude 定时任务的算法逐行一致） |
 | `scripts/events.py` | 事件栏（经济数据、联储讲话、财报、异动股新闻）和自选股要闻 |
+| `scripts/market.py` | 全市场期权异动扫描 |
 | `scripts/flow.py` | 期权大单页：call / put 资金对比、异动合约、组合单提示、次日未平仓量核对 |
 | `scripts/probe.py` | 数据源连通测试（由 probe.yml 调用） |
 | `vendor/modern-screenshot.mjs` | 网页“生成图片”按钮用的截图库（modern-screenshot 4.7.0，MIT 许可，见同目录 LICENSE） |
@@ -28,7 +30,8 @@ SPY / QQQ 和自选股的伽马敞口（GEX）小报。**每个交易日收盘�
 
 ## 数据源
 
-- **期权链**：CBOE 延迟行情（约 15 分钟延迟）。CBOE 连不上时自动改用 Yahoo Finance：Yahoo 不提供 gamma，
+- **期权链**：CBOE 延迟行情（约 15 分钟延迟）。CBOE 的免费接口只及时更新热门标的，冷门股票的数据可能停在几周前，
+  所以每次都检查数据时间；数据过期或连不上时自动改用 Yahoo Finance：Yahoo 不提供 gamma，
   脚本用 Black-Scholes 按 Yahoo 的隐含波动率自算；Yahoo 盘后的隐含波动率有时失真，所以卡片会标明数据源。
 - **事件**：Nasdaq 经济日历和财报日历（有实际值和预期值）；取不到时用 ForexFactory 周历（只有预期值）。
   异动股（大型科技股和自选股中涨跌超过 3% 的）附 Yahoo Finance 最新一条英文标题。
@@ -37,6 +40,8 @@ SPY / QQQ 和自选股的伽马敞口（GEX）小报。**每个交易日收盘�
   （经 Google News 和 Yahoo Finance RSS），按标题关键词打标签；财报信息来自 Nasdaq 和 Yahoo。
 - **期权大单**：CBOE 延迟行情的当天累计成交（没有逐笔成交，看不到单笔 block / sweep；买卖方向只看最后一笔成交价）。
   标的为 SPY、QQQ、IWM、8 家大型科技股和自选股；下一个交易日用新的未平仓量核对是否真的开了新仓。
+- **全市场期权异动**：Cboe 旗下 4 家期权交易所官网的当天逐合约成交（实时）选出约 30 只候选，
+  再用 OCC（美国期权清算公司）每天公布的各标的成交量算 20 日均量，得出成交倍数；候选股的期权链同样先用 CBOE、过期时用 Yahoo。
 - **标题翻译**：Google 翻译网页接口（机器翻译，偶有错误；网页同时显示英文原标题）。
 
 ## 日常怎么用
