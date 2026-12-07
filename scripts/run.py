@@ -144,8 +144,12 @@ def cboe_get(path: str):
 OPT_RE = re.compile(r"^([A-Z]+?)(\d{6})([CP])(\d{8})$")
 
 
+RAW = {}  # 抓过的 CBOE 原始期权链，期权大单页面直接复用，不用再抓一次
+
+
 def norm_cboe(t: str):
     j = cboe_get(f"options/{cboe_sym(t)}.json")
+    RAW[t] = j
     d = j["data"]
     base = t.replace(".", "").replace("-", "")
     roots = {base, base + "W"} if t in {"SPX", "NDX", "RUT", "VIX", "XSP", "DJX"} else {base}
@@ -489,6 +493,19 @@ def main():
             ev_err = str(e)
             log("事件抓取失败：" + ev_err)
 
+    # 期权大单：SPY / QQQ / IWM、8 家大型科技股和自选股
+    flow = None
+    try:
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import flow as flowmod
+        from events import MEGA
+
+        ftick = list(dict.fromkeys(["SPY", "QQQ", "IWM"] + MEGA + watch))
+        flow = flowmod.collect(ftick, dec["session"], nowdt, lambda t: cboe_get(f"options/{cboe_sym(t)}.json"), RAW, log)
+        log(f"期权大单：{len(flow['results'])} 只标的，{sum(len(r['top']) for r in flow['results'])} 个异动合约")
+    except Exception as e:
+        log("期权大单失败：" + str(e))
+
     # tracking
     rows = track_read()
     filled = track_eval(rows, state, dec["session"]) if dec["mode"] == "post" else 0
@@ -509,7 +526,7 @@ def main():
         "watch": [a for a in res["results"] if a["t"] not in ("SPY", "QQQ")],
         "watchlist": watch,
         "errors": fetch_errors + [{"t": e["t"], "error": e["error"], "recovered": False} for e in res["errors"]],
-        "events": events, "eventsError": ev_err, "watchNews": watch_news,
+        "events": events, "eventsError": ev_err, "watchNews": watch_news, "flow": flow,
         "prev": prev, "state": state,
         "tracking": {"filled": filled, "rows": len(rows), "summary": track_summary(rows)},
     }

@@ -99,6 +99,8 @@ select.pill{appearance:none;-webkit-appearance:none;padding-right:28px;backgroun
 .nw:hover{background:rgba(255,255,255,.5)}@media (prefers-color-scheme:dark){.nw{background:rgba(255,255,255,.04)}.nw:hover{background:rgba(255,255,255,.1)}}
 .nt{font-size:13.5px;line-height:1.45;font-weight:500}.norig{font-size:11.5px;color:var(--mu);line-height:1.4;margin-top:3px}.nmeta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:11.5px;color:var(--mu);margin-top:5px}
 .chip{font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;color:var(--cc);background:color-mix(in srgb,var(--cc) 14%,transparent);border:1px solid color-mix(in srgb,var(--cc) 30%,transparent)}
+.pcbar{display:inline-flex;width:90px;height:7px;border-radius:999px;overflow:hidden;vertical-align:middle;background:var(--tr)}.pcbar span{display:block;height:100%}.pcn{margin-left:8px;font-variant-numeric:tabular-nums}
+.ftab td,.ftab th{padding:6px 8px}
 .ft{font-size:11px;color:var(--mu);margin:18px 8px 0;line-height:1.65}
 details{margin-top:10px}summary{cursor:pointer;font-size:12px;color:var(--ac);font-weight:500}
 table{border-collapse:collapse;width:100%;font-size:12px;margin-top:6px;font-variant-numeric:tabular-nums}th,td{padding:5px 6px;border-bottom:1px solid var(--bd);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}th{color:var(--mu);font-weight:500}
@@ -147,6 +149,7 @@ table{border-collapse:collapse;width:100%;font-size:12px;margin-top:6px;font-var
     <span class="thumb" id="thumb"></span>
     <button role="tab" id="tabCore" data-tab="core">SPY / QQQ</button>
     <button role="tab" id="tabWatch" data-tab="watch"><span id="tabWatchLbl">自选股</span><span class="cnt" id="watchCnt">0</span></button>
+    <button role="tab" id="tabFlow" data-tab="flow"><span id="tabFlowLbl">期权大单</span></button>
   </div>
 
   <div class="panel glass hide" id="setPanel">
@@ -196,7 +199,7 @@ const WORKFLOW = 'update.yml';
 // ------------------------------------------------------------------ strings
 const S = {
   zh: {
-    title: 'GEX 小报', img: '生成图片', imgTitle: '报告图片', imgTip: '手机上可长按图片保存或转发；也可以用下面的按钮。', imgSave: '保存图片', imgCopy: '复制', imgShare: '分享', imgCopied: '已复制', imgMaking: '正在生成图片…', imgErr: e => `生成图片失败：${e}`, imgFoot: '不构成投资建议', tabName: {core: 'SPY / QQQ', watch: '自选股'}, upd: '更新', busy: s => `更新中 ${s}`, set: '设置', lang: 'EN', watchLbl: '自选股', watchPh: '例如 NVDA, TSLA, AAPL（逗号分隔，最多 12 个）；改完按“更新”',
+    title: 'GEX 小报', img: '生成图片', imgTitle: '报告图片', imgTip: '手机上可长按图片保存或转发；也可以用下面的按钮。', imgSave: '保存图片', imgCopy: '复制', imgShare: '分享', imgCopied: '已复制', imgMaking: '正在生成图片…', imgErr: e => `生成图片失败：${e}`, imgFoot: '不构成投资建议', tabName: {core: 'SPY / QQQ', watch: '自选股', flow: '期权大单'}, upd: '更新', busy: s => `更新中 ${s}`, set: '设置', lang: 'EN', watchLbl: '自选股', watchPh: '例如 NVDA, TSLA, AAPL（逗号分隔，最多 12 个）；改完按“更新”',
     hist: '历史报告', latest: '最新',
     modes: {pre: '盘前', mid: '盘中', post: '盘后'}, small: '小结', today: '今日收盘', close: '收盘',
     wd: ['周日', '周一', '周二', '周三', '周四', '周五', '周六'],
@@ -217,6 +220,18 @@ const S = {
     tagN: {earnings: '业绩', analyst: '评级', deal: '并购/合作', legal: '监管/诉讼', people: '人事', policy: '政策', capital: '股本/回购', product: '产品'},
     newsSrc: '标题来自 CNBC、Bloomberg、Reuters、WSJ、MarketWatch、Barron’s、FT、Yahoo Finance 等（经 Google News 和 Yahoo Finance RSS），只取标题和链接，原文请点开阅读。中文标题为机器翻译（Google 翻译），下方灰字是英文原标题。标签按标题关键词自动标注，有标签的优先列出，不代表重要性判断。',
     watchFoot: '期权数据：CBOE 延迟行情。不构成投资建议。',
+    fl: {
+      head: n => `期权大单 · ${n} 只标的`, ctx: ts => `CBOE 延迟行情的当天累计成交（${ts}）。没有逐笔成交，看不到单笔 block / sweep；买卖方向只看最后一笔成交价，仅供参考。`,
+      sum: '资金对比（不含当天到期）', cols: ['标的', '涨跌', 'call 金额', 'put 金额', 'put ÷ call', '当天到期 call / put'],
+      unusual: '异动合约', none: '今天没有符合条件的异动合约', noData: '这份报告还没有期权大单数据，下次更新时会生成。',
+      vol: (v, o, x) => `成交 ${v} 张 / 原未平仓 ${o}${x ? `（${x} 倍）` : ''}`, exp: d => `${d} 到期`,
+      meta: (p, px, otm, dl, iv) => `金额 ${p} · 成交价 $${px}${otm != null ? ` · ${otm >= 0 ? '价外' : '价内'} ${Math.abs(otm).toFixed(1)}%` : ''}${dl != null ? ` · delta ${dl}` : ''}${iv ? ` · IV ${iv}%` : ''}`,
+      isNew: '成交超过原仓 1.5 倍', side: {ask: '最后一笔偏买方', bid: '最后一笔偏卖方', mid: '最后一笔在中间价'},
+      legs: l => `可能同一组合：${l}`, conf: d => `上一交易日（${d}）异动合约核对`, confNote: '用今天的未平仓量对比当时的未平仓量：增加量达到当时成交量一半以上，才算确认开了新仓。',
+      confCols: ['合约', '当时成交', '当时未平仓', '现在未平仓', '变化', '结论'], st: {opened: '确认新开仓', partly: '部分开仓', notOpened: '未增加（多为平仓或换手）'},
+      confNone: '从下一个交易日起显示（需要前一交易日的记录）。',
+      foot: '异动合约的筛选：排除当天到期和深度价内（|delta| > 0.95）；成交 ≥ 500 张、金额 ≥ $50 万（SPY / QQQ / IWM 为 $200 万），且成交量 ≥ 原未平仓量 1.5 倍；另加金额特别大的合约（个股 ≥ $500 万，ETF ≥ $2000 万）。每只标的最多 8 个。“可能同一组合”指同一到期日、成交量相差 5% 以内的其他合约。金额 = 成交量 × 最后成交价 × 100。不构成投资建议。',
+    },
     core: 'SPY / QQQ', watch: '自选股', watchHead: n => n ? `自选股 · ${n} 只` : '自选股', watchEmpty: '还没有自选股。在上面的框里填代码（如 NVDA, TSLA），再点“更新”。', events: '事件', noEvents: '没有符合条件的事件',
     notes: '提示', srcLine: (s, ts) => `数据：${s}（${ts}）`, srcName: {cboe: 'CBOE 延迟行情', yahoo: 'Yahoo Finance（备用源，gamma 由 BS 重算）'},
     preQuote: (t, v, p) => `${t} 盘前报 $${v}（较昨收 ${p}）`, postQuote: (t, v, p) => `${t} 盘后报 $${v}（较收盘 ${p}）`,
@@ -244,7 +259,7 @@ const S = {
     noData: '还没有数据。第一次运行完成后这里会显示小报。', loadErr: e => `读取数据失败：${e}`,
   },
   en: {
-    title: 'GEX Brief', img: 'Image', imgTitle: 'Report image', imgTip: 'On a phone, long-press the image to save or share it; or use the buttons below.', imgSave: 'Save image', imgCopy: 'Copy', imgShare: 'Share', imgCopied: 'Copied', imgMaking: 'Generating image…', imgErr: e => `Could not generate the image: ${e}`, imgFoot: 'Not investment advice', tabName: {core: 'SPY / QQQ', watch: 'Watchlist'}, upd: 'Update', busy: s => `Updating ${s}`, set: 'Settings', lang: '中文', watchLbl: 'Watchlist', watchPh: 'e.g. NVDA, TSLA, AAPL (comma-separated, up to 12); press Update after editing',
+    title: 'GEX Brief', img: 'Image', imgTitle: 'Report image', imgTip: 'On a phone, long-press the image to save or share it; or use the buttons below.', imgSave: 'Save image', imgCopy: 'Copy', imgShare: 'Share', imgCopied: 'Copied', imgMaking: 'Generating image…', imgErr: e => `Could not generate the image: ${e}`, imgFoot: 'Not investment advice', tabName: {core: 'SPY / QQQ', watch: 'Watchlist', flow: 'Options flow'}, upd: 'Update', busy: s => `Updating ${s}`, set: 'Settings', lang: '中文', watchLbl: 'Watchlist', watchPh: 'e.g. NVDA, TSLA, AAPL (comma-separated, up to 12); press Update after editing',
     hist: 'Report history', latest: 'Latest',
     modes: {pre: 'Pre-market', mid: 'Intraday', post: 'After-close'}, small: ' brief', today: "today's close", close: 'close',
     wd: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
@@ -265,6 +280,18 @@ const S = {
     tagN: {earnings: 'Earnings', analyst: 'Analyst', deal: 'Deal', legal: 'Legal/Reg', people: 'People', policy: 'Policy', capital: 'Capital', product: 'Product'},
     newsSrc: 'Headlines from CNBC, Bloomberg, Reuters, WSJ, MarketWatch, Barron’s, FT, Yahoo Finance and others (via Google News and Yahoo Finance RSS); titles and links only, open to read. Tags come from title keywords and tagged items are listed first; they are not a judgement of importance.',
     watchFoot: 'Options data: CBOE delayed quotes. Not investment advice.',
+    fl: {
+      head: n => `Options flow · ${n} tickers`, ctx: ts => `Cumulative day volume from CBOE delayed quotes (${ts}). No trade-by-trade data, so single blocks / sweeps are not visible; buy/sell side is inferred from the last trade only.`,
+      sum: 'Premium by side (excluding same-day expiry)', cols: ['Ticker', 'Chg', 'Call premium', 'Put premium', 'Put ÷ call', '0DTE call / put'],
+      unusual: 'Unusual contracts', none: 'No contracts met the criteria today', noData: 'This report has no options-flow data yet; it appears after the next update.',
+      vol: (v, o, x) => `${v} contracts vs ${o} open interest${x ? ` (${x}×)` : ''}`, exp: d => `exp ${d}`,
+      meta: (p, px, otm, dl, iv) => `Premium ${p} · price $${px}${otm != null ? ` · ${Math.abs(otm).toFixed(1)}% ${otm >= 0 ? 'OTM' : 'ITM'}` : ''}${dl != null ? ` · delta ${dl}` : ''}${iv ? ` · IV ${iv}%` : ''}`,
+      isNew: 'Volume > 1.5× OI', side: {ask: 'Last trade near ask', bid: 'Last trade near bid', mid: 'Last trade at mid'},
+      legs: l => `Possible same combo: ${l}`, conf: d => `Check of the previous session's (${d}) unusual contracts`, confNote: "Today's open interest vs. the open interest then: only an increase of at least half the traded volume counts as confirmed new positions.",
+      confCols: ['Contract', 'Volume then', 'OI then', 'OI now', 'Change', 'Verdict'], st: {opened: 'Opened (confirmed)', partly: 'Partly opened', notOpened: 'No increase (likely closing or turnover)'},
+      confNone: 'Shown from the next trading day (needs the previous session\'s record).',
+      foot: 'Unusual contracts: same-day expiries and deep ITM (|delta| > 0.95) excluded; volume ≥ 500, premium ≥ $0.5M ($2M for SPY / QQQ / IWM) and volume ≥ 1.5× open interest; plus very large trades (≥ $5M single stocks, ≥ $20M ETFs). Up to 8 per ticker. "Possible same combo" = other contracts with the same expiry and volume within 5%. Premium = volume × last price × 100. Not investment advice.',
+    },
     core: 'SPY / QQQ', watch: 'Watchlist', watchHead: n => n ? `Watchlist · ${n} ticker${n > 1 ? 's' : ''}` : 'Watchlist', watchEmpty: 'No watchlist yet. Enter tickers above (e.g. NVDA, TSLA) and press Update.', events: 'Events', noEvents: 'No qualifying events',
     notes: 'Notes', srcLine: (s, ts) => `Data: ${s} (${ts})`, srcName: {cboe: 'CBOE delayed quotes', yahoo: 'Yahoo Finance (backup; gamma recomputed with Black-Scholes)'},
     preQuote: (t, v, p) => `${t} pre-market $${v} (${p} vs prior close)`, postQuote: (t, v, p) => `${t} after-hours $${v} (${p} vs close)`,
@@ -447,12 +474,69 @@ function newsHtml(r) {
   }
   return h + `</div><div class="src" style="margin:8px 8px 0">${esc(t.newsSrc)}</div>`;
 }
+const fUSD = x => { const a = Math.abs(x); return a >= 1e9 ? '$' + (a / 1e9).toFixed(2) + 'B' : a >= 1e6 ? '$' + (a / 1e6).toFixed(1) + 'M' : '$' + Math.round(a / 1e3) + 'K'; };
+const fInt = x => Math.round(x).toLocaleString('en-US');
+const expS = d => { const [y, m, dd] = d.split('-').map(Number); return (y !== new Date().getFullYear() ? y + '/' : '') + `${m}/${dd}`; };
+function flowHtml(r, hdLine) {
+  const t = T(), F = t.fl, f = r.flow;
+  if (!f || !f.results || !f.results.length) return `<div class="hero glass"><div class="hd">${hdLine}</div><h1>${esc(F.head(0))}</h1><div class="ctx">${esc(F.noData)}</div></div>`;
+  const ts = (f.results[0].ts || '').replace(/^\d{4}-/, '');
+  let h = `<div class="hero glass"><div class="hd">${hdLine}</div><h1>${esc(F.head(f.results.length))}</h1><div class="ctx">${esc(F.ctx(ts))}</div></div>`;
+  if (f.errors && f.errors.length) h += `<div class="warn">${f.errors.map(e => esc(e.t + ' — ' + e.error)).join('<br>')}</div>`;
+  // premium by side
+  h += `<div class="sec">${F.sum}</div><div class="c glass"><div class="tblwrap"><table class="ftab"><thead><tr>${F.cols.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>`;
+  for (const x of f.results) {
+    const c = x.callPrem - x.zdCallPrem, p = x.putPrem - x.zdPutPrem, ratio = c > 0 ? p / c : null, share = c + p > 0 ? p / (c + p) : 0.5;
+    h += `<tr><td><b>${esc(x.t)}</b></td><td style="color:var(--${x.chg >= 0 ? 'up' : 'dn'})">${x.chg != null ? sp(x.chg) + '%' : '—'}</td><td style="color:var(--up)">${fUSD(c)}</td><td style="color:var(--dn)">${fUSD(p)}</td>`;
+    h += `<td><div class="pcbar"><span style="width:${Math.round((1 - share) * 100)}%;background:var(--up)"></span><span style="width:${Math.round(share * 100)}%;background:var(--dn)"></span></div><b class="pcn">${ratio != null ? ratio.toFixed(2) : '—'}</b></td><td>${fUSD(x.zdCallPrem)} / ${fUSD(x.zdPutPrem)}</td></tr>`;
+  }
+  h += '</tbody></table></div></div>';
+  // unusual contracts
+  h += `<div class="sec">${F.unusual}</div>`;
+  const withTop = f.results.filter(x => x.top && x.top.length);
+  if (!withTop.length) h += `<div class="notes glass" style="color:var(--mu)">${F.none}</div>`;
+  else {
+    h += '<div class="grid">';
+    for (const x of withTop) {
+      h += `<div class="c glass"><div class="top"><div><span class="px" style="font-size:19px">${esc(x.t)}</span>${x.chg != null ? `<span class="chg" style="color:var(--${x.chg >= 0 ? 'up' : 'dn'})">${sp(x.chg)}%</span>` : ''}</div><span class="nm" style="font-size:12px;color:var(--mu)">$${f2(x.S)}</span></div>`;
+      for (const o of x.top) {
+        const call = o.cp === 'C', col = `var(--${call ? 'up' : 'dn'})`, mult = o.oi ? (o.vol / o.oi).toFixed(1) : null;
+        h += `<div class="lvrow"><div class="rt"><span class="lv" style="color:${col}">${call ? 'CALL' : 'PUT'} $${o.K % 1 ? o.K.toFixed(1) : o.K}</span><span class="tp">${esc(F.exp(expS(o.exp)))} · ${fUSD(o.prem)}</span></div>`;
+        h += `<div class="etf">${esc(F.vol(fInt(o.vol), fInt(o.oi), mult))}</div>`;
+        h += `<div class="etf">${esc(F.meta(fUSD(o.prem), o.px.toFixed(2), o.otm, o.delta != null ? o.delta.toFixed(2) : null, o.iv ? Math.round(o.iv * 100) : null))}</div>`;
+        const chips = [];
+        if (o.new) chips.push(`<span class="chip" style="--cc:#0a6cff">${esc(F.isNew)}</span>`);
+        if (o.side) chips.push(`<span class="chip" style="--cc:${o.side === 'ask' ? '#2f8f3a' : o.side === 'bid' ? '#c26a00' : '#5a6b7d'}">${esc(F.side[o.side])}</span>`);
+        if (chips.length) h += `<div class="nmeta">${chips.join('')}</div>`;
+        if (o.legs && o.legs.length) h += `<div class="aft">${esc(F.legs(o.legs.map(l => `${l.cp}${l.K % 1 ? l.K.toFixed(1) : l.K}（${fInt(l.vol)}）`).join(LANG === 'zh' ? '、' : ', ')))}</div>`;
+        h += '</div>';
+      }
+      h += '</div>';
+    }
+    h += '</div>';
+  }
+  // previous-session confirmation
+  const cf = f.confirm;
+  h += `<div class="sec">${cf ? esc(F.conf(md(cf.session))) : esc(F.conf('—'))}</div><div class="c glass">`;
+  if (!cf || !cf.items.length) h += `<div class="sub">${F.confNone}</div>`;
+  else {
+    h += `<div class="sub">${esc(F.confNote)}</div><div class="tblwrap"><table class="ftab"><thead><tr>${F.confCols.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>`;
+    for (const o of cf.items) {
+      const col = o.status === 'opened' ? 'up' : o.status === 'partly' ? 'warn' : 'mu';
+      h += `<tr><td><b>${esc(o.t)}</b> ${o.cp}${o.K % 1 ? o.K.toFixed(1) : o.K} ${expS(o.exp)}</td><td>${fInt(o.vol)}</td><td>${fInt(o.oi)}</td><td>${fInt(o.oiNow)}</td><td style="color:var(--${o.dOi > 0 ? 'up' : 'dn'})">${o.dOi > 0 ? '+' : ''}${fInt(o.dOi)}</td><td style="color:var(--${col})">${esc(F.st[o.status])}</td></tr>`;
+    }
+    h += '</tbody></table></div>';
+  }
+  h += '</div>';
+  h += `<div class="ft">${esc(F.foot)} · ${esc(t.gen(r.generated, r.trigger))}</div>`;
+  return h;
+}
 function render() {
   const t = T(), r = REPORT;
   document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en';
   document.title = t.title; $('brand').textContent = t.title; updLabel(); $('btnSet').textContent = t.set; $('btnImg').textContent = t.img; $('imgTitle').textContent = t.imgTitle; $('imgTip').textContent = t.imgTip; $('imgSave').textContent = t.imgSave; $('imgCopy').textContent = t.imgCopy; $('imgShare').textContent = t.imgShare; $('btnLang').textContent = t.lang;
   $('watchLbl').textContent = t.watchLbl; $('watchIn').placeholder = t.watchPh; $('hist').title = t.hist; 
-  $('tabWatchLbl').textContent = t.watch; $('watchCnt').textContent = r ? (r.watch || []).length : 0;
+  $('tabWatchLbl').textContent = t.watch; $('tabFlowLbl').textContent = t.tabName.flow; $('watchCnt').textContent = r ? (r.watch || []).length : 0;
   for (const b of document.querySelectorAll('#seg button')) b.classList.toggle('on', b.dataset.tab === TAB);
   $('watchPanel').classList.toggle('hide', TAB !== 'watch'); moveThumb();
   $('setTitle').textContent = t.setTitle; $('setHelp').innerHTML = t.setHelp(); $('tokIn').placeholder = t.tokPh; $('tokSave').textContent = t.save; $('tokDel').textContent = t.del;
@@ -466,6 +550,10 @@ function render() {
   const srcs = [...new Set([...core, ...watch].map(a => a.src))].map(s => t.srcName[s] || s).join(' / ');
   const foot = `<div class="ft">${esc(t.foot)}<br>${esc(t.srcLine(srcs, core[0] ? core[0].ts : ''))} · ${esc(t.gen(r.generated, r.trigger))}</div>`;
   let h = '';
+  if (TAB === 'flow') {
+    $('main').innerHTML = flowHtml(r, hdLine);
+    return;
+  }
   if (TAB === 'watch') {
     const names = (r.watchlist || []).join(', ');
     h += `<div class="hero glass"><div class="hd">${hdLine}</div><h1>${esc(t.watchHead(watch.length))}</h1><div class="ctx">${esc(watch.length ? watch.map(a => `${a.t} ${a.regime === 'neg' ? t.neg : t.pos}`).join(LANG === 'zh' ? '，' : ', ') : t.watchEmpty)}</div></div>`;
