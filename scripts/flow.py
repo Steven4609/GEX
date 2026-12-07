@@ -82,7 +82,7 @@ def scan(t: str, j: dict, now: datetime) -> dict:
         r["new"] = r["oi"] == 0 or r["vol"] >= 1.5 * r["oi"]
         legs = [x for x in rows if x["c"] != r["c"] and x["exp"] == r["exp"] and x["vol"] >= 300 and abs(x["vol"] - r["vol"]) <= 0.05 * r["vol"]]
         r["legs"] = [{"cp": x["cp"], "K": x["K"], "vol": x["vol"], "side": x["side"]} for x in sorted(legs, key=lambda x: -x["vol"])[:3]]
-    return {"t": t, "S": S0, "chg": d.get("price_change_percent"), "ts": j.get("timestamp"),
+    return {"t": t, "S": S0, "chg": d.get("price_change_percent"), "ts": j.get("timestamp"), "src": j.get("src", "cboe"),
             "callVol": int(tot["C"][0]), "putVol": int(tot["P"][0]), "callPrem": round(tot["C"][1]), "putPrem": round(tot["P"][1]),
             "zdCallPrem": round(zd["C"][1]), "zdPutPrem": round(zd["P"][1]), "nUnusual": len(unusual), "top": top}, oi_map
 

@@ -114,7 +114,7 @@ def cboe_today(sess):
 
 
 # ---------------------------------------------------------------- scan
-def scan(session: str, now: datetime, cal, sess, chain_getter, exclude, names_fn=None, earn_fn=None, log=print, max_chains=40):
+def scan(session: str, now: datetime, cal, sess, chain_getter, exclude, names_fn=None, earn_fn=None, log=print, max_chains=30):
     import flow as flowmod
 
     hist = occ_history(sess, session, cal, log)
@@ -173,7 +173,7 @@ def scan(session: str, now: datetime, cal, sess, chain_getter, exclude, names_fn
         flag = (rv is not None and ((rv >= 3 and newp >= 1e6) or rv >= 5)) or (rv is None and newp >= 1e6)
         big_new = newp >= 1e7
         score = (rv if rv is not None else 5) * math.log10(max(newp, 1e4) / 1e4 + 1) + (5 if big_new else 0)
-        out.append({**r, "S": res["S"], "bigNew": big_new, "chg": res["chg"], "ts": res["ts"], "callPrem": res["callPrem"], "putPrem": res["putPrem"],
+        out.append({**r, "S": res["S"], "src": res["src"], "bigNew": big_new, "chg": res["chg"], "ts": res["ts"], "callPrem": res["callPrem"], "putPrem": res["putPrem"],
                     "zdCallPrem": res["zdCallPrem"], "zdPutPrem": res["zdPutPrem"], "premTotal": round(tot), "newPrem": round(newp), "newCall": round(newc),
                     "top": res["top"][:5], "flag": bool(flag), "score": round(score, 3)})
         time.sleep(0.5)

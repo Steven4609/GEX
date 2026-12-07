@@ -144,11 +144,39 @@ def cboe_get(path: str):
 OPT_RE = re.compile(r"^([A-Z]+?)(\d{6})([CP])(\d{8})$")
 
 
-RAW = {}  # 抓过的 CBOE 原始期权链，期权大单页面直接复用，不用再抓一次
+RAW = {}  # 抓过的原始期权链（CBOE 或 Yahoo 转成的同样格式），期权大单页面直接复用，不用再抓一次
+FRESH_MIN = None  # CBOE 数据最早可接受的日期（美东），由 main() 设置
+
+
+def cboe_checked(t: str):
+    """抓 CBOE 期权链，并检查是不是最新的。
+    实测 CBOE 的免费接口只及时更新热门标的；冷门股票的数据可能停在几周前（时间戳可以看出来），这种要改用 Yahoo。"""
+    j = cboe_get(f"options/{cboe_sym(t)}.json")
+    ts = j.get("timestamp") or ""
+    try:
+        et = datetime.strptime(ts[:19], "%Y-%m-%d %H:%M:%S").replace(tzinfo=ZoneInfo("UTC")).astimezone(ET)
+    except Exception:
+        raise RuntimeError(f"CBOE 数据没有时间戳（{ts!r}）")
+    if FRESH_MIN and et.strftime("%Y-%m-%d") < FRESH_MIN:
+        raise RuntimeError(f"CBOE 数据过期（最后更新 {et:%Y-%m-%d %H:%M} ET）")
+    return j
+
+
+def chain_raw(t: str, now: datetime, max_days=None):
+    """期权大单和全市场扫描用：先用 CBOE（检查是否最新），不行就用 Yahoo。"""
+    if t in RAW:
+        return RAW[t]
+    try:
+        j = cboe_checked(t)
+    except Exception as e:
+        log(f"  {t} CBOE 不可用（{e}），改用 Yahoo")
+        j, _ = yahoo_raw(t, now, max_days=max_days)
+    RAW[t] = j
+    return j
 
 
 def norm_cboe(t: str):
-    j = cboe_get(f"options/{cboe_sym(t)}.json")
+    j = cboe_checked(t)
     RAW[t] = j
     d = j["data"]
     base = t.replace(".", "").replace("-", "")
@@ -179,7 +207,12 @@ def bs_gamma(S, K, T, iv, r=0.04):
     return math.exp(-d1 * d1 / 2) / math.sqrt(2 * math.pi) / (S * v)
 
 
-def norm_yahoo(t: str, now: datetime):
+def ncdf(x):
+    return 0.5 * (1 + math.erf(x / math.sqrt(2)))
+
+
+def yahoo_raw(t: str, now: datetime, max_days=None):
+    """用 yfinance 拼出和 CBOE 同样格式的期权链（成交量、未平仓量、买卖价、最后成交价、隐含波动率；delta 和 gamma 用 Black-Scholes 自算）。"""
     import yfinance as yf
 
     ysym = "^" + t if t in {"SPX", "NDX", "RUT", "VIX"} else t
@@ -194,14 +227,15 @@ def norm_yahoo(t: str, now: datetime):
     cur = float(fi.get("lastPrice") or closes[-1])
     close, prev = closes[-1], closes[-2]
     hi, lo = float(h["High"].iloc[-1]), float(h["Low"].iloc[-1])
-    ltt = f"{last_day}T16:00:00"
     S = cur or close
+    root = t.replace(".", "").replace("-", "")
     opts = []
     for exp in tk.options:
         ex = datetime.strptime(exp, "%Y-%m-%d").replace(hour=16, tzinfo=ET)
-        T = (ex - now).total_seconds() / 86400 / 365
-        if T <= 0:
+        days = (ex - now).total_seconds() / 86400
+        if days <= 0 or (max_days and days > max_days):
             continue
+        T = days / 365
         try:
             ch = tk.option_chain(exp)
         except Exception as e:
@@ -210,17 +244,38 @@ def norm_yahoo(t: str, now: datetime):
         yy = ex.strftime("%y%m%d")
         for cp, df in (("C", ch.calls), ("P", ch.puts)):
             for _, row in df.iterrows():
-                oi = row.get("openInterest")
-                iv = row.get("impliedVolatility")
+                num = lambda k: (0 if row.get(k) is None or pd.isna(row.get(k)) else float(row.get(k)))
                 K = float(row["strike"])
-                if not oi or pd.isna(oi) or not iv or pd.isna(iv) or iv < 0.01 or iv > 5:
-                    continue
-                opts.append({"option": f"X{yy}{cp}{int(round(K * 1000)):08d}", "open_interest": int(oi), "iv": float(iv), "gamma": bs_gamma(S, K, T, float(iv))})
+                iv = num("impliedVolatility")
+                if iv < 0.01 or iv > 5:
+                    iv = 0.0
+                g = bs_gamma(S, K, T, iv) if iv else 0.0
+                delta = None
+                if iv:
+                    d1 = (math.log(S / K) + (0.04 + iv * iv / 2) * T) / (iv * math.sqrt(T))
+                    delta = ncdf(d1) if cp == "C" else ncdf(d1) - 1
+                opts.append({"option": f"{root}{yy}{cp}{int(round(K * 1000)):08d}", "open_interest": int(num("openInterest")), "volume": int(num("volume")),
+                             "iv": iv, "gamma": g, "delta": delta, "bid": num("bid"), "ask": num("ask"), "last_trade_price": num("lastPrice")})
         time.sleep(0.2)
     base = prev if last_day == today else close
     data = {"close": close, "current_price": cur, "prev_day_close": prev if last_day == today else close, "price_change_percent": (cur / base - 1) * 100 if base else None,
-            "high": hi, "low": lo, "last_trade_time": ltt, "options": opts}
-    return {"src": "yahoo", "root": "X", "timestamp": now.strftime("%Y-%m-%d %H:%M:%S ET"), "data": data}, closes[-260:]
+            "high": hi, "low": lo, "last_trade_time": f"{last_day}T16:00:00", "options": opts}
+    return {"src": "yahoo", "root": root, "timestamp": now.astimezone(ZoneInfo("UTC")).strftime("%Y-%m-%d %H:%M:%S"), "data": data}, closes[-260:]
+
+
+def norm_yahoo(t: str, now: datetime):
+    j, closes = yahoo_raw(t, now)
+    RAW[t] = j
+    d = j["data"]
+    opts = []
+    for o in d["options"]:
+        m = OPT_RE.match(o["option"])
+        if not m or not o["open_interest"] or not o["iv"]:
+            continue
+        opts.append({"option": "X" + m.group(2) + m.group(3) + m.group(4), "open_interest": o["open_interest"], "iv": o["iv"], "gamma": o["gamma"]})
+    data = {k: d[k] for k in ("close", "current_price", "prev_day_close", "price_change_percent", "high", "low", "last_trade_time")}
+    data["options"] = opts
+    return {"src": "yahoo", "root": "X", "timestamp": j["timestamp"], "data": data}, closes
 
 
 def quote_only(t: str, now: datetime):
@@ -423,6 +478,11 @@ def main():
     if dec["action"] != "run":
         log("跳过：" + dec["reason"])
         return 0
+    global FRESH_MIN
+    import exchange_calendars as _xc
+    _cal = _xc.get_calendar("XNYS")
+    # 盘前用的是上一个交易日收盘后的数据；其余时段要求是当天（报告所属交易日）的数据
+    FRESH_MIN = _cal.previous_session(dec["session"]).strftime("%Y-%m-%d") if dec["mode"] == "pre" else dec["session"]
 
     spec = (args.tickers or "").strip()
     if spec.lower() in ("none", "-", "clear"):
@@ -501,7 +561,7 @@ def main():
         from events import MEGA
 
         ftick = list(dict.fromkeys(["SPY", "QQQ", "IWM"] + MEGA + watch))
-        flow = flowmod.collect(ftick, dec["session"], nowdt, lambda t: cboe_get(f"options/{cboe_sym(t)}.json"), RAW, log)
+        flow = flowmod.collect(ftick, dec["session"], nowdt, lambda t: chain_raw(t, nowdt), RAW, log)
         log(f"期权大单：{len(flow['results'])} 只标的，{sum(len(r['top']) for r in flow['results'])} 个异动合约")
     except Exception as e:
         log("期权大单失败：" + str(e))
@@ -515,7 +575,7 @@ def main():
 
         mcal = xc.get_calendar("XNYS")
         covered = set(["SPY", "QQQ", "IWM"] + evmod2.MEGA + watch)
-        market = mkmod.scan(dec["session"], nowdt, mcal, http(), lambda t: RAW.get(t) or cboe_get(f"options/{cboe_sym(t)}.json"), covered,
+        market = mkmod.scan(dec["session"], nowdt, mcal, http(), lambda t: chain_raw(t, nowdt, max_days=250), covered,
                             names_fn=evmod2.company_name, earn_fn=lambda: mkmod.earnings_soon(http(), mcal, dec["session"], log=log), log=log)
         log(f"全市场：列出 {len(market['items'])} 只，其中标记异动 {sum(1 for x in market['items'] if x['flag'])} 只")
     except Exception as e:
