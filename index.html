@@ -153,10 +153,16 @@ table{border-collapse:collapse;width:100%;font-size:12px;margin-top:6px;font-var
 .exp .glass{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--expglass)}
 .exp .glass::before{display:none}
 .exp details,.exp .hide{display:none!important}
-.exp .grid{grid-template-columns:repeat(2,1fr)}
+.exp .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.exp *{overflow-wrap:anywhere}
+.exp .lv,.exp .chg,.exp td,.exp th,.exp .news .mv,.exp .mkc .nm2{white-space:normal}
+.exp .mkc .nm2{max-width:none;overflow:visible;text-overflow:clip}
+.exp .tblwrap{overflow:visible}.exp table{table-layout:auto}.exp .ftab td,.exp .ftab th{padding:5px 4px}
+.exp .pr{grid-template-columns:auto minmax(40px,1fr) auto}
 .exp a{text-decoration:none;color:inherit}
 .exp .ehd{display:flex;justify-content:space-between;align-items:center;margin:0 4px 12px;font-size:15px;font-weight:700}
 .exp .ehd span{font-size:12px;font-weight:500;color:var(--mu)}
+.exp .esent{height:4px;margin-top:14px;background:#ff00ff}
 .exp .eft{margin:14px 4px 0;font-size:11px;color:var(--mu);display:flex;justify-content:space-between;gap:10px}
 .modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}
 .mbox{width:min(560px,100%);max-height:92vh;display:flex;flex-direction:column;padding:14px 16px 16px}
@@ -790,12 +796,33 @@ async function makeImage() {
   const box = document.createElement('div'); box.className = 'exp'; holder.appendChild(box);
   const time = REPORT.generated.replace(/^\d{4}-(\d{2})-(\d{2}) /, (m0, a, b) => `${+a}/${+b} `);
   box.innerHTML = `<div class="ehd"><div class="brand"><span class="dot"></span>${esc(t.title)} · ${esc(t.tabName[TAB])}</div><span>${esc(time)}</span></div>` + $('main').innerHTML
-    + `<div class="eft"><span>${esc(location.host + location.pathname)}</span><span>${esc(t.imgFoot)}</span></div>`;
+    + `<div class="eft"><span>${esc(location.host + location.pathname)}</span><span>${esc(t.imgFoot)}</span></div><div class="esent"></div>`;
   document.body.appendChild(holder);
   try {
     const ms = await import('./vendor/modern-screenshot.mjs');
     if (document.fonts && document.fonts.ready) await document.fonts.ready;
-    const blob = await ms.domToBlob(box, {scale: 2, type: 'image/png'});
+    // 截图库会把每个元素在网页上量好的宽高写死在图片里；如果生成图片时用的字体和网页上略有不同（不同电脑、手机、浏览器常见），
+    // 文字换行变多，就会重叠或超出卡片。所以这里把有文字的元素的固定宽高去掉，让图片里的排版按实际字体重新排，
+    // 并给整张图的高度留出余量。
+    const keep = n => n.matches('.bar, .bar *, .pcbar, .pcbar *, .dot, .spin') || !n.textContent.trim();
+    const SC = 2;
+    const full = await ms.domToCanvas(box, {
+      scale: SC, height: Math.ceil(box.scrollHeight * 1.2) + 300,
+      onCloneEachNode: n => {
+        if (n.nodeType !== 1 || n.classList.contains('exp') || keep(n)) return;
+        for (const k of ['height', 'block-size', 'max-height', 'width', 'inline-size', 'max-width']) n.style.removeProperty(k);
+        if (n.style.getPropertyValue('grid-template-rows')) n.style.setProperty('grid-template-rows', 'none');
+        if (n.classList.contains('pr')) n.style.gridTemplateColumns = 'auto minmax(40px, 1fr) auto';
+      },
+    });
+    // 图片底部最后放了一条特殊颜色的细线：找到它的位置，把下面多留的空白裁掉
+    const ctx = full.getContext('2d'), x = 30 * SC;
+    let cut = full.height;
+    const col = ctx.getImageData(x, 0, 1, full.height).data;
+    for (let y = full.height - 1; y >= 0; y--) { const i = y * 4; if (col[i] > 240 && col[i + 1] < 20 && col[i + 2] > 240) { cut = y; while (cut > 0 && col[(cut - 1) * 4] > 240 && col[(cut - 1) * 4 + 1] < 20) cut--; break; } }
+    const out = document.createElement('canvas'); out.width = full.width; out.height = cut;
+    out.getContext('2d').drawImage(full, 0, 0);
+    const blob = await new Promise(res => out.toBlob(res, 'image/png'));
     const name = `GEX-${REPORT.generated.slice(0, 16).replace(/[: ]/g, '-')}-${TAB}.png`;
     IMG = {blob, name, file: new File([blob], name, {type: 'image/png'})};
     $('imgOut').src = URL.createObjectURL(blob);
