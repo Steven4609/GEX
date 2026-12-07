@@ -221,11 +221,11 @@ const S = {
     newsSrc: '标题来自 CNBC、Bloomberg、Reuters、WSJ、MarketWatch、Barron’s、FT、Yahoo Finance 等（经 Google News 和 Yahoo Finance RSS），只取标题和链接，原文请点开阅读。中文标题为机器翻译（Google 翻译），下方灰字是英文原标题。标签按标题关键词自动标注，有标签的优先列出，不代表重要性判断。',
     watchFoot: '期权数据：CBOE 延迟行情。不构成投资建议。',
     fl: {
-      head: n => `期权大单 · ${n} 只标的`, ctx: ts => `CBOE 延迟行情的当天累计成交（${ts}）。没有逐笔成交，看不到单笔 block / sweep；买卖方向只看最后一笔成交价，仅供参考。`,
+      head: n => `期权大单 · ${n} 只标的`, ctx: ts => `CBOE 延迟行情的当天累计成交（数据时间 ${ts} ET）。没有逐笔成交，看不到单笔 block / sweep；买卖方向只看最后一笔成交价，仅供参考。`,
       sum: '资金对比（不含当天到期）', cols: ['标的', '涨跌', 'call 金额', 'put 金额', 'put ÷ call', '当天到期 call / put'],
       unusual: '异动合约', none: '今天没有符合条件的异动合约', noData: '这份报告还没有期权大单数据，下次更新时会生成。',
       vol: (v, o, x) => `成交 ${v} 张 / 原未平仓 ${o}${x ? `（${x} 倍）` : ''}`, exp: d => `${d} 到期`,
-      meta: (p, px, otm, dl, iv) => `金额 ${p} · 成交价 $${px}${otm != null ? ` · ${otm >= 0 ? '价外' : '价内'} ${Math.abs(otm).toFixed(1)}%` : ''}${dl != null ? ` · delta ${dl}` : ''}${iv ? ` · IV ${iv}%` : ''}`,
+      meta: (p, px, otm, dl, iv) => `成交价 $${px}${otm != null ? ` · ${otm >= 0 ? '价外' : '价内'} ${Math.abs(otm).toFixed(1)}%` : ''}${dl != null ? ` · delta ${dl}` : ''}${iv ? ` · IV ${iv}%` : ''}`,
       isNew: '成交超过原仓 1.5 倍', side: {ask: '最后一笔偏买方', bid: '最后一笔偏卖方', mid: '最后一笔在中间价'},
       legs: l => `可能同一组合：${l}`, conf: d => `上一交易日（${d}）异动合约核对`, confNote: '用今天的未平仓量对比当时的未平仓量：增加量达到当时成交量一半以上，才算确认开了新仓。',
       confCols: ['合约', '当时成交', '当时未平仓', '现在未平仓', '变化', '结论'], st: {opened: '确认新开仓', partly: '部分开仓', notOpened: '未增加（多为平仓或换手）'},
@@ -281,11 +281,11 @@ const S = {
     newsSrc: 'Headlines from CNBC, Bloomberg, Reuters, WSJ, MarketWatch, Barron’s, FT, Yahoo Finance and others (via Google News and Yahoo Finance RSS); titles and links only, open to read. Tags come from title keywords and tagged items are listed first; they are not a judgement of importance.',
     watchFoot: 'Options data: CBOE delayed quotes. Not investment advice.',
     fl: {
-      head: n => `Options flow · ${n} tickers`, ctx: ts => `Cumulative day volume from CBOE delayed quotes (${ts}). No trade-by-trade data, so single blocks / sweeps are not visible; buy/sell side is inferred from the last trade only.`,
+      head: n => `Options flow · ${n} tickers`, ctx: ts => `Cumulative day volume from CBOE delayed quotes (as of ${ts} ET). No trade-by-trade data, so single blocks / sweeps are not visible; buy/sell side is inferred from the last trade only.`,
       sum: 'Premium by side (excluding same-day expiry)', cols: ['Ticker', 'Chg', 'Call premium', 'Put premium', 'Put ÷ call', '0DTE call / put'],
       unusual: 'Unusual contracts', none: 'No contracts met the criteria today', noData: 'This report has no options-flow data yet; it appears after the next update.',
       vol: (v, o, x) => `${v} contracts vs ${o} open interest${x ? ` (${x}×)` : ''}`, exp: d => `exp ${d}`,
-      meta: (p, px, otm, dl, iv) => `Premium ${p} · price $${px}${otm != null ? ` · ${Math.abs(otm).toFixed(1)}% ${otm >= 0 ? 'OTM' : 'ITM'}` : ''}${dl != null ? ` · delta ${dl}` : ''}${iv ? ` · IV ${iv}%` : ''}`,
+      meta: (p, px, otm, dl, iv) => `Price $${px}${otm != null ? ` · ${Math.abs(otm).toFixed(1)}% ${otm >= 0 ? 'OTM' : 'ITM'}` : ''}${dl != null ? ` · delta ${dl}` : ''}${iv ? ` · IV ${iv}%` : ''}`,
       isNew: 'Volume > 1.5× OI', side: {ask: 'Last trade near ask', bid: 'Last trade near bid', mid: 'Last trade at mid'},
       legs: l => `Possible same combo: ${l}`, conf: d => `Check of the previous session's (${d}) unusual contracts`, confNote: "Today's open interest vs. the open interest then: only an increase of at least half the traded volume counts as confirmed new positions.",
       confCols: ['Contract', 'Volume then', 'OI then', 'OI now', 'Change', 'Verdict'], st: {opened: 'Opened (confirmed)', partly: 'Partly opened', notOpened: 'No increase (likely closing or turnover)'},
@@ -480,7 +480,7 @@ const expS = d => { const [y, m, dd] = d.split('-').map(Number); return (y !== n
 function flowHtml(r, hdLine) {
   const t = T(), F = t.fl, f = r.flow;
   if (!f || !f.results || !f.results.length) return `<div class="hero glass"><div class="hd">${hdLine}</div><h1>${esc(F.head(0))}</h1><div class="ctx">${esc(F.noData)}</div></div>`;
-  const ts = (f.results[0].ts || '').replace(/^\d{4}-/, '');
+  const ts = (() => { const raw = f.results[0].ts || ''; const d = new Date(raw.replace(' ', 'T') + 'Z'); if (isNaN(d)) return raw; const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', {timeZone: 'America/New_York', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false}).formatToParts(d).map(x => [x.type, x.value])); return `${p.month}/${p.day} ${p.hour % 24}:${p.minute}`.replace(/ (\d):/, ' 0$1:'); })(); // CBOE 时间戳是 UTC
   let h = `<div class="hero glass"><div class="hd">${hdLine}</div><h1>${esc(F.head(f.results.length))}</h1><div class="ctx">${esc(F.ctx(ts))}</div></div>`;
   if (f.errors && f.errors.length) h += `<div class="warn">${f.errors.map(e => esc(e.t + ' — ' + e.error)).join('<br>')}</div>`;
   // premium by side
@@ -488,7 +488,7 @@ function flowHtml(r, hdLine) {
   for (const x of f.results) {
     const c = x.callPrem - x.zdCallPrem, p = x.putPrem - x.zdPutPrem, ratio = c > 0 ? p / c : null, share = c + p > 0 ? p / (c + p) : 0.5;
     h += `<tr><td><b>${esc(x.t)}</b></td><td style="color:var(--${x.chg >= 0 ? 'up' : 'dn'})">${x.chg != null ? sp(x.chg) + '%' : '—'}</td><td style="color:var(--up)">${fUSD(c)}</td><td style="color:var(--dn)">${fUSD(p)}</td>`;
-    h += `<td><div class="pcbar"><span style="width:${Math.round((1 - share) * 100)}%;background:var(--up)"></span><span style="width:${Math.round(share * 100)}%;background:var(--dn)"></span></div><b class="pcn">${ratio != null ? ratio.toFixed(2) : '—'}</b></td><td>${fUSD(x.zdCallPrem)} / ${fUSD(x.zdPutPrem)}</td></tr>`;
+    h += `<td><div class="pcbar"><span style="width:${Math.round((1 - share) * 100)}%;background:var(--up)"></span><span style="width:${Math.round(share * 100)}%;background:var(--dn)"></span></div><b class="pcn">${ratio != null ? ratio.toFixed(2) : '—'}</b></td><td>${x.zdCallPrem + x.zdPutPrem > 0 ? fUSD(x.zdCallPrem) + ' / ' + fUSD(x.zdPutPrem) : '—'}</td></tr>`;
   }
   h += '</tbody></table></div></div>';
   // unusual contracts

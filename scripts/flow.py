@@ -71,8 +71,9 @@ def scan(t: str, j: dict, now: datetime) -> dict:
     ok = lambda r: r["dte"] >= 1 and r["delta"] is not None and abs(r["delta"]) <= 0.95
     unusual = [r for r in rows if ok(r) and r["vol"] >= 500 and r["prem"] >= big and (r["oi"] == 0 or r["vol"] >= 1.5 * r["oi"])]
     whales = [r for r in rows if ok(r) and r["prem"] >= (2e7 if t in INDEX_ETF else 5e6)]
-    pick = {r["c"]: r for r in sorted(unusual, key=lambda r: -r["prem"])[:8]}
-    for r in sorted(whales, key=lambda r: -r["prem"]):
+    # 先放金额最大的 3 个特大单（不论是否新开仓），再用异动合约补满 8 个
+    pick = {r["c"]: r for r in sorted(whales, key=lambda r: -r["prem"])[:3]}
+    for r in sorted(unusual, key=lambda r: -r["prem"]):
         if len(pick) >= 8:
             break
         pick.setdefault(r["c"], r)
