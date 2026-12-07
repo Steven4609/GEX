@@ -17,22 +17,15 @@ jobs:
           from curl_cffi import requests as r
           import csv, io, collections, time
           s = r.Session(impersonate="chrome")
-          for mkt in ("cone", "opt", "ctwo", "exo"):
-              t0 = time.time(); x = s.get(f"https://www.cboe.com/us/options/market_statistics/symbol_data/csv/?mkt={mkt}", timeout=60)
-              rows = list(csv.DictReader(io.StringIO(x.text)))
-              v = sum(int(r_["Volume"]) for r_ in rows)
-              und = collections.Counter()
-              for r_ in rows: und[r_["Symbol"]] += int(r_["Volume"])
-              print("CBOE", mkt, x.status_code, len(rows), "contracts, vol", v, f"{time.time()-t0:.1f}s top", und.most_common(8))
-          for d in ("20261207", "20261204", "20261203"):
-              t0 = time.time()
-              x = s.get(f"https://marketdata.theocc.com/volume-query?reportDate={d}&format=csv&volumeQueryType=O&symbolType=ALL&symbol=&reportType=D&accountType=ALL&productKind=ALL&porc=BOTH", timeout=90)
-              rows = list(csv.reader(io.StringIO(x.text)))
-              print("OCC", d, x.status_code, len(rows), f"{time.time()-t0:.1f}s", rows[:2])
-              if len(rows) > 10:
-                  ex = collections.Counter(); acts = collections.Counter(); und = collections.Counter()
-                  for rr in rows[1:]:
-                      if len(rr) < 6: continue
-                      ex[rr[5]] += int(rr[0]); acts[rr[3]] += int(rr[0]); und[rr[1]] += int(rr[0])
-                  print("  exchanges", ex.most_common()); print("  actypes", acts.most_common()); print("  n underlyings", len(und), und.most_common(15))
-                  print("  NVDA", und["NVDA"], "AAPL", und["AAPL"])
+          names = ["SPY", "NVDA", "LITE", "HPQ", "PD", "MU", "AAPL", "VRNS"]
+          per = {m: collections.Counter() for m in ("cone", "opt", "ctwo", "exo")}
+          for mkt in per:
+              x = s.get(f"https://www.cboe.com/us/options/market_statistics/symbol_data/csv/?mkt={mkt}", timeout=60)
+              for r_ in csv.DictReader(io.StringIO(x.text)):
+                  per[mkt][r_["Symbol"]] += int(r_["Volume"])
+          for t in names:
+              j = s.get(f"https://cdn.cboe.com/api/global/delayed_quotes/options/{t}.json", timeout=60, headers={"Referer": "https://www.cboe.com/"}).json()
+              ch = sum((o.get("volume") or 0) for o in j["data"]["options"])
+              c4 = {m: per[m][t] for m in per}
+              print("CMP", t, "chain", int(ch), "cboe4", sum(c4.values()), c4, "ts", j.get("timestamp"))
+              time.sleep(1)
