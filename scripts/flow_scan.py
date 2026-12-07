@@ -38,6 +38,7 @@ def scan(t, now, keys_printed=[False]):
         keys_printed[0] = True
     rows = []
     tot = {"C": [0, 0.0], "P": [0, 0.0]}
+    zd = {"C": [0, 0.0], "P": [0, 0.0]}  # 当天到期（0DTE）单独统计
     for o in d.get("options", []):
         m = OPT.match(o.get("option", ""))
         if not m or m.group(1) != t:
@@ -57,6 +58,9 @@ def scan(t, now, keys_printed=[False]):
         prem = vol * px * 100
         tot[cp][0] += vol
         tot[cp][1] += prem
+        if days < 1:
+            zd[cp][0] += vol
+            zd[cp][1] += prem
         oi = o.get("open_interest") or 0
         spread = ask - bid
         side = None
@@ -68,16 +72,24 @@ def scan(t, now, keys_printed=[False]):
                      "voi": round(vol / oi, 2) if oi else None, "px": px, "bid": bid, "ask": ask, "prem": round(prem), "iv": o.get("iv"),
                      "delta": o.get("delta"), "side": side, "otm": round(otm * 100, 1)})
     big = 2e6 if t in INDEX_ETF else 5e5
-    unusual = [r for r in rows if r["vol"] >= 500 and r["prem"] >= big and (r["oi"] == 0 or r["vol"] >= 1.5 * r["oi"])]
-    whales = [r for r in rows if r["prem"] >= (2e7 if t in INDEX_ETF else 5e6)]
+    # 异动：非当天到期、成交量 >= 500 张、金额够大、成交量明显超过原有未平仓量（大概率是新开仓）；
+    # 排除深度价内（|delta| > 0.95，多为换仓、合成或做市对冲）
+    ok = lambda r: r["dte"] >= 1 and r["delta"] is not None and abs(r["delta"]) <= 0.95
+    unusual = [r for r in rows if ok(r) and r["vol"] >= 500 and r["prem"] >= big and (r["oi"] == 0 or r["vol"] >= 1.5 * r["oi"])]
+    whales = [r for r in rows if ok(r) and r["prem"] >= (2e7 if t in INDEX_ETF else 5e6)]
     pick = {r["c"]: r for r in sorted(unusual, key=lambda r: -r["prem"])[:8]}
     for r in sorted(whales, key=lambda r: -r["prem"])[:5]:
         pick.setdefault(r["c"], r)
     top = sorted(pick.values(), key=lambda r: -r["prem"])
+    # 可能的组合单：同一到期日、成交量相差 5% 以内的另一条腿
+    for r in top:
+        legs = [x for x in rows if x["c"] != r["c"] and x["exp"] == r["exp"] and x["vol"] >= 300 and abs(x["vol"] - r["vol"]) <= 0.05 * r["vol"]]
+        r["legs"] = [f'{x["cp"]}{x["K"]:g}({x["vol"]:.0f},{x["side"]})' for x in legs[:3]]
     return {"t": t, "S": S0, "chg": d.get("price_change_percent"), "ts": j.get("timestamp"),
             "callVol": tot["C"][0], "putVol": tot["P"][0], "callPrem": round(tot["C"][1]), "putPrem": round(tot["P"][1]),
             "pcVol": round(tot["P"][0] / tot["C"][0], 2) if tot["C"][0] else None,
             "pcPrem": round(tot["P"][1] / tot["C"][1], 2) if tot["C"][1] else None,
+            "zdCallPrem": round(zd["C"][1]), "zdPutPrem": round(zd["P"][1]),
             "nUnusual": len(unusual), "top": top}
 
 
