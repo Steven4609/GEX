@@ -68,7 +68,8 @@ def scan(t: str, j: dict, now: datetime) -> dict:
                      "px": round(px, 2), "prem": round(prem), "iv": o.get("iv"), "delta": o.get("delta"), "side": side,
                      "otm": None if otm is None else round(otm * 100, 1)})
     big = 2e6 if t in INDEX_ETF else 5e5
-    ok = lambda r: r["dte"] >= 1 and r["delta"] is not None and abs(r["delta"]) <= 0.95
+    # 排除深度价内：|delta| > 0.95，或价内超过 30%（Yahoo 的深度价内合约隐含波动率常常失真，delta 不可靠）
+    ok = lambda r: r["dte"] >= 1 and r["delta"] is not None and abs(r["delta"]) <= 0.95 and (r["otm"] is None or r["otm"] > -30)
     unusual = [r for r in rows if ok(r) and r["vol"] >= 500 and r["prem"] >= big and (r["oi"] == 0 or r["vol"] >= 1.5 * r["oi"])]
     whales = [r for r in rows if ok(r) and r["prem"] >= (2e7 if t in INDEX_ETF else 5e6)]
     # 先放金额最大的 3 个特大单（不论是否新开仓），再用异动合约补满 8 个
@@ -78,7 +79,7 @@ def scan(t: str, j: dict, now: datetime) -> dict:
             break
         pick.setdefault(r["c"], r)
     top = sorted(pick.values(), key=lambda r: -r["prem"])
-    most = sorted([r for r in rows if r["dte"] >= 1], key=lambda r: -r["prem"])[:3]  # 金额最大的 3 个合约（不论是否异动），供全市场列表参考
+    most = sorted([r for r in rows if ok(r)], key=lambda r: -r["prem"])[:3]  # 金额最大的 3 个合约（不论是否异动），供全市场列表参考
     for r in top:
         r["new"] = r["oi"] == 0 or r["vol"] >= 1.5 * r["oi"]
         legs = [x for x in rows if x["c"] != r["c"] and x["exp"] == r["exp"] and x["vol"] >= 300 and abs(x["vol"] - r["vol"]) <= 0.05 * r["vol"]]
