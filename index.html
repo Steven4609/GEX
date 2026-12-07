@@ -101,6 +101,9 @@ select.pill{appearance:none;-webkit-appearance:none;padding-right:28px;backgroun
 .chip{font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;color:var(--cc);background:color-mix(in srgb,var(--cc) 14%,transparent);border:1px solid color-mix(in srgb,var(--cc) 30%,transparent)}
 .pcbar{display:inline-flex;width:90px;height:7px;border-radius:999px;overflow:hidden;vertical-align:middle;background:var(--tr)}.pcbar span{display:block;height:100%}.pcn{margin-left:8px;font-variant-numeric:tabular-nums}
 .ftab td,.ftab th{padding:6px 8px}
+.mkc .flags{display:flex;flex-direction:column;align-items:flex-end;gap:5px}.mkc .nm2{font-size:12px;color:var(--mu);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}
+.mkrow{font-size:12px;color:var(--mu);margin-top:6px;padding:7px 10px;border-radius:12px;background:rgba(255,255,255,.28);border:1px solid var(--rim2);line-height:1.6}
+@media (prefers-color-scheme:dark){.mkrow{background:rgba(255,255,255,.04)}}
 .ft{font-size:11px;color:var(--mu);margin:18px 8px 0;line-height:1.65}
 details{margin-top:10px}summary{cursor:pointer;font-size:12px;color:var(--ac);font-weight:500}
 table{border-collapse:collapse;width:100%;font-size:12px;margin-top:6px;font-variant-numeric:tabular-nums}th,td{padding:5px 6px;border-bottom:1px solid var(--bd);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}th{color:var(--mu);font-weight:500}
@@ -220,9 +223,16 @@ const S = {
     tagN: {earnings: '业绩', analyst: '评级', deal: '并购/合作', legal: '监管/诉讼', people: '人事', policy: '政策', capital: '股本/回购', product: '产品'},
     newsSrc: '标题来自 CNBC、Bloomberg、Reuters、WSJ、MarketWatch、Barron’s、FT、Yahoo Finance 等（经 Google News 和 Yahoo Finance RSS），只取标题和链接，原文请点开阅读。中文标题为机器翻译（Google 翻译），下方灰字是英文原标题。标签按标题关键词自动标注，有标签的优先列出，不代表重要性判断。',
     watchFoot: '期权数据：CBOE 延迟行情。不构成投资建议。',
+    mk: {
+      sec: '全市场期权异动', note: (d, n) => `从全美期权市场里找出来的，不含下面已覆盖的 SPY / QQQ / IWM、8 家大型科技股和自选股。成交倍数 = 今天的期权成交量（按 Cboe 旗下 4 家交易所的实时成交，用该股平时在这 4 家的份额折算成全市场）÷ 近 ${n} 个交易日的平均成交量（OCC 数据，截至 ${d}）。`,
+      flag: '期权异动', earn: d => `财报 ${d}`, rv: (x, v) => x != null ? `期权成交约 ${v} 张，是 20 日均量的 ${x} 倍` : `期权成交约 ${v} 张，平时几乎没有期权成交`,
+      callShare: p => `call 占 ${p}%`, newP: (a, c) => `新开仓大单 ${a}${a !== '$0K' ? `（call ${c}）` : ''}`, none: '这次没有找到符合条件的股票。', err: e => `全市场扫描没有完成：${e}`,
+      rule: '“期权异动”标记：成交倍数 ≥ 3 且新开仓大单 ≥ $100 万，或成交倍数 ≥ 5；平时几乎没有期权成交的股票，新开仓大单 ≥ $100 万也标记。按标记、成交倍数和新开仓金额排序，最多 25 只。成交倍数高常见于财报前、并购传闻、重大新闻，带“财报”标签的要结合财报日期看。',
+      ctr: (cp, K, e, v, o, p, sd) => `${cp} $${K} · ${e} 到期 · ${v} 张 / 原仓 ${o} · ${p}${sd ? ' · ' + sd : ''}`, sd: {ask: '偏买方', bid: '偏卖方', mid: '中间价'},
+    },
     fl: {
       head: n => `期权大单 · ${n} 只标的`, ctx: ts => `CBOE 延迟行情的当天累计成交（数据时间 ${ts} ET）。没有逐笔成交，看不到单笔 block / sweep；买卖方向只看最后一笔成交价，仅供参考。`,
-      sum: '资金对比（不含当天到期）', cols: ['标的', '涨跌', 'call 金额', 'put 金额', 'put ÷ call', '当天到期 call / put'],
+      coreSec: '重点标的：SPY / QQQ / IWM、8 家大型科技股和自选股', sum: '资金对比（不含当天到期）', cols: ['标的', '涨跌', 'call 金额', 'put 金额', 'put ÷ call', '当天到期 call / put'],
       unusual: '异动合约', none: '今天没有符合条件的异动合约', noData: '这份报告还没有期权大单数据，下次更新时会生成。',
       vol: (v, o, x) => `成交 ${v} 张 / 原未平仓 ${o}${x ? `（${x} 倍）` : ''}`, exp: d => `${d} 到期`,
       meta: (p, px, otm, dl, iv) => `成交价 $${px}${otm != null ? ` · ${otm >= 0 ? '价外' : '价内'} ${Math.abs(otm).toFixed(1)}%` : ''}${dl != null ? ` · delta ${dl}` : ''}${iv ? ` · IV ${iv}%` : ''}`,
@@ -280,9 +290,16 @@ const S = {
     tagN: {earnings: 'Earnings', analyst: 'Analyst', deal: 'Deal', legal: 'Legal/Reg', people: 'People', policy: 'Policy', capital: 'Capital', product: 'Product'},
     newsSrc: 'Headlines from CNBC, Bloomberg, Reuters, WSJ, MarketWatch, Barron’s, FT, Yahoo Finance and others (via Google News and Yahoo Finance RSS); titles and links only, open to read. Tags come from title keywords and tagged items are listed first; they are not a judgement of importance.',
     watchFoot: 'Options data: CBOE delayed quotes. Not investment advice.',
+    mk: {
+      sec: 'Market-wide unusual options activity', note: (d, n) => `Found across the whole US options market, excluding SPY / QQQ / IWM, the 8 mega caps and your watchlist (covered below). Volume multiple = today's option volume (live volume on the four Cboe exchanges, scaled to the whole market by the stock's usual Cboe share) ÷ its average over the last ${n} sessions (OCC data, through ${d}).`,
+      flag: 'Unusual', earn: d => `Earnings ${d}`, rv: (x, v) => x != null ? `~${v} contracts, ${x}× the 20-day average` : `~${v} contracts; normally almost no options volume`,
+      callShare: p => `calls ${p}%`, newP: (a, c) => `New-position big trades ${a}${a !== '$0K' ? ` (calls ${c})` : ''}`, none: 'No stocks met the criteria this time.', err: e => `The market-wide scan did not finish: ${e}`,
+      rule: '"Unusual" flag: volume multiple ≥ 3 with new-position big trades ≥ $1M, or multiple ≥ 5; stocks that normally trade almost no options are flagged when new-position big trades ≥ $1M. Sorted by flag, multiple and new-position premium; up to 25. High multiples are common before earnings, on deal rumours or big news; check the earnings tag.',
+      ctr: (cp, K, e, v, o, p, sd) => `${cp} $${K} · exp ${e} · ${v} vs OI ${o} · ${p}${sd ? ' · ' + sd : ''}`, sd: {ask: 'near ask', bid: 'near bid', mid: 'mid'},
+    },
     fl: {
       head: n => `Options flow · ${n} tickers`, ctx: ts => `Cumulative day volume from CBOE delayed quotes (as of ${ts} ET). No trade-by-trade data, so single blocks / sweeps are not visible; buy/sell side is inferred from the last trade only.`,
-      sum: 'Premium by side (excluding same-day expiry)', cols: ['Ticker', 'Chg', 'Call premium', 'Put premium', 'Put ÷ call', '0DTE call / put'],
+      coreSec: 'Core tickers: SPY / QQQ / IWM, the 8 mega caps and your watchlist', sum: 'Premium by side (excluding same-day expiry)', cols: ['Ticker', 'Chg', 'Call premium', 'Put premium', 'Put ÷ call', '0DTE call / put'],
       unusual: 'Unusual contracts', none: 'No contracts met the criteria today', noData: 'This report has no options-flow data yet; it appears after the next update.',
       vol: (v, o, x) => `${v} contracts vs ${o} open interest${x ? ` (${x}×)` : ''}`, exp: d => `exp ${d}`,
       meta: (p, px, otm, dl, iv) => `Price $${px}${otm != null ? ` · ${Math.abs(otm).toFixed(1)}% ${otm >= 0 ? 'OTM' : 'ITM'}` : ''}${dl != null ? ` · delta ${dl}` : ''}${iv ? ` · IV ${iv}%` : ''}`,
@@ -477,12 +494,34 @@ function newsHtml(r) {
 const fUSD = x => { const a = Math.abs(x); return a >= 1e9 ? '$' + (a / 1e9).toFixed(2) + 'B' : a >= 1e6 ? '$' + (a / 1e6).toFixed(1) + 'M' : '$' + Math.round(a / 1e3) + 'K'; };
 const fInt = x => Math.round(x).toLocaleString('en-US');
 const expS = d => { const [y, m, dd] = d.split('-').map(Number); return (y !== new Date().getFullYear() ? y + '/' : '') + `${m}/${dd}`; };
+function marketHtml(r) {
+  const t = T(), M = t.mk, m = r.market;
+  let h = `<div class="sec">${M.sec}</div>`;
+  if (!m) return r.marketError ? h + `<div class="notes glass" style="color:var(--mu)">${esc(M.err(r.marketError))}</div>` : '';
+  h += `<div class="src" style="margin:0 8px 10px">${esc(M.note(md(m.occDay), m.histDays))}</div>`;
+  if (!m.items.length) return h + `<div class="notes glass" style="color:var(--mu)">${M.none}</div>`;
+  h += '<div class="grid">';
+  for (const x of m.items) {
+    const fmtK = K => K % 1 ? K.toFixed(1) : K;
+    h += `<div class="c glass mkc"><div class="top"><div style="min-width:0"><span class="px" style="font-size:19px">${esc(x.t)}</span>${x.chg != null ? `<span class="chg" style="color:var(--${x.chg >= 0 ? 'up' : 'dn'})">${sp(x.chg)}%</span>` : ''}<div class="nm2">${esc(x.name || '')}${x.S ? ` · $${f2(x.S)}` : ''}</div></div><div class="flags">${x.flag ? `<span class="badge" style="background:var(--dnb);color:var(--dn)">${M.flag}</span>` : ''}${x.earn ? `<span class="chip" style="--cc:#c26a00">${esc(M.earn(md(x.earn)))}</span>` : ''}</div></div>`;
+    const rv = x.rvol != null ? x.rvol.toFixed(1) : null;
+    h += `<div class="sub" style="margin-top:8px"><b style="color:var(--fg)">${esc(M.rv(rv, fInt(x.est)))}</b> · ${esc(M.callShare(Math.round(x.callShare * 100)))}<br>${esc(M.newP(fUSD(x.newPrem), fUSD(x.newCall)))}</div>`;
+    for (const o of (x.top || []).slice(0, 3)) {
+      const call = o.cp === 'C';
+      h += `<div class="mkrow"><span style="color:var(--${call ? 'up' : 'dn'});font-weight:700">${call ? 'CALL' : 'PUT'}</span> ${esc(M.ctr('', fmtK(o.K), expS(o.exp), fInt(o.vol), fInt(o.oi), fUSD(o.prem), o.side ? M.sd[o.side] : '')).replace(/^ \$/, '$')}${o.new ? ` <span class="chip" style="--cc:#0a6cff">${esc(T().fl.isNew)}</span>` : ''}</div>`;
+    }
+    h += '</div>';
+  }
+  return h + `</div><div class="src" style="margin:8px 8px 0">${esc(M.rule)}</div>`;
+}
 function flowHtml(r, hdLine) {
   const t = T(), F = t.fl, f = r.flow;
   if (!f || !f.results || !f.results.length) return `<div class="hero glass"><div class="hd">${hdLine}</div><h1>${esc(F.head(0))}</h1><div class="ctx">${esc(F.noData)}</div></div>`;
   const ts = (() => { const raw = f.results[0].ts || ''; const d = new Date(raw.replace(' ', 'T') + 'Z'); if (isNaN(d)) return raw; const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', {timeZone: 'America/New_York', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false}).formatToParts(d).map(x => [x.type, x.value])); return `${p.month}/${p.day} ${p.hour % 24}:${p.minute}`.replace(/ (\d):/, ' 0$1:'); })(); // CBOE 时间戳是 UTC
   let h = `<div class="hero glass"><div class="hd">${hdLine}</div><h1>${esc(F.head(f.results.length))}</h1><div class="ctx">${esc(F.ctx(ts))}</div></div>`;
   if (f.errors && f.errors.length) h += `<div class="warn">${f.errors.map(e => esc(e.t + ' — ' + e.error)).join('<br>')}</div>`;
+  h += marketHtml(r);
+  h += `<div class="sec" style="margin-top:26px">${esc(F.coreSec)}</div>`;
   // premium by side
   h += `<div class="sec">${F.sum}</div><div class="c glass"><div class="tblwrap"><table class="ftab"><thead><tr>${F.cols.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>`;
   for (const x of f.results) {

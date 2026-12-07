@@ -506,6 +506,22 @@ def main():
     except Exception as e:
         log("期权大单失败：" + str(e))
 
+    # 全市场期权异动：不含上面已覆盖的标的
+    market, market_err = None, None
+    try:
+        import exchange_calendars as xc
+        import market as mkmod
+        import events as evmod2
+
+        mcal = xc.get_calendar("XNYS")
+        covered = set(["SPY", "QQQ", "IWM"] + evmod2.MEGA + watch)
+        market = mkmod.scan(dec["session"], nowdt, mcal, http(), lambda t: RAW.get(t) or cboe_get(f"options/{cboe_sym(t)}.json"), covered,
+                            names_fn=evmod2.company_name, earn_fn=lambda: mkmod.earnings_soon(http(), mcal, dec["session"], log=log), log=log)
+        log(f"全市场：列出 {len(market['items'])} 只，其中标记异动 {sum(1 for x in market['items'] if x['flag'])} 只")
+    except Exception as e:
+        market_err = str(e)[:300]
+        log("全市场扫描失败：" + market_err)
+
     # tracking
     rows = track_read()
     filled = track_eval(rows, state, dec["session"]) if dec["mode"] == "post" else 0
@@ -526,7 +542,7 @@ def main():
         "watch": [a for a in res["results"] if a["t"] not in ("SPY", "QQQ")],
         "watchlist": watch,
         "errors": fetch_errors + [{"t": e["t"], "error": e["error"], "recovered": False} for e in res["errors"]],
-        "events": events, "eventsError": ev_err, "watchNews": watch_news, "flow": flow,
+        "events": events, "eventsError": ev_err, "watchNews": watch_news, "flow": flow, "market": market, "marketError": market_err,
         "prev": prev, "state": state,
         "tracking": {"filled": filled, "rows": len(rows), "summary": track_summary(rows)},
     }
