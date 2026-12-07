@@ -3,7 +3,7 @@
 SPY / QQQ 和自选股的伽马敞口（GEX）小报。**每个交易日收盘后自动更新一次**（美东 17:45 之后；GitHub 定时任务常有延迟，有时到深夜才出），网页上也可以随时手动更新。
 算法与 Claude 定时任务里的 GEX 小结完全一致（同一套墙位、零伽马位、触发位和几率规则），两边可以互相对照。
 
-- 网页：`https://<你的用户名>.github.io/GEX/`（顶部两个按钮切换「SPY / QQQ」和「自选股」两页；右上角可切换中文 / English）
+- 网页：`https://<你的用户名>.github.io/GEX/`（顶部三个按钮切换「SPY / QQQ」「自选股」「期权大单」三页；右上角可切换中文 / English）
 - 数据：[`data/`](data/) 文件夹；跟踪表 [`data/tracking.csv`](data/tracking.csv) 可直接用 Excel 打开
 
 ## 文件说明
@@ -15,10 +15,12 @@ SPY / QQQ 和自选股的伽马敞口（GEX）小报。**每个交易日收盘�
 | `data/latest.json` | 最新一份报告的全部数据 |
 | `data/reports/*.json` | 历史报告（保留 30 天），网页右上角下拉菜单可切换最近 5 份 |
 | `data/translate_cache.json` | 新闻标题的中文翻译缓存 |
+| `data/flow_history.json` | 最近 10 个交易日列出的异动合约，用于次日核对未平仓量 |
 | `data/tracking.csv` | 触发位跟踪表：每份报告的触发位、预测几率，盘后自动回填实际结果 |
 | `scripts/run.py` | 主脚本：判断交易日和时段、抓期权链、写结果、更新跟踪表 |
 | `scripts/compute.mjs` | 计算核心（与 Claude 定时任务的算法逐行一致） |
 | `scripts/events.py` | 事件栏（经济数据、联储讲话、财报、异动股新闻）和自选股要闻 |
+| `scripts/flow.py` | 期权大单页：call / put 资金对比、异动合约、组合单提示、次日未平仓量核对 |
 | `scripts/probe.py` | 数据源连通测试（由 probe.yml 调用） |
 | `vendor/modern-screenshot.mjs` | 网页“生成图片”按钮用的截图库（modern-screenshot 4.7.0，MIT 许可，见同目录 LICENSE） |
 | `.github/workflows/update.yml` | 定时和手动更新任务 |
@@ -33,6 +35,8 @@ SPY / QQQ 和自选股的伽马敞口（GEX）小报。**每个交易日收盘�
   没有 AI 判断，政策类突发新闻不收；这部分仍以 Claude 定时任务为准。
 - **自选股要闻**：近 3 天 CNBC、Bloomberg、Reuters、WSJ、MarketWatch、Barron's、FT、Yahoo Finance 等的标题和链接
   （经 Google News 和 Yahoo Finance RSS），按标题关键词打标签；财报信息来自 Nasdaq 和 Yahoo。
+- **期权大单**：CBOE 延迟行情的当天累计成交（没有逐笔成交，看不到单笔 block / sweep；买卖方向只看最后一笔成交价）。
+  标的为 SPY、QQQ、IWM、8 家大型科技股和自选股；下一个交易日用新的未平仓量核对是否真的开了新仓。
 - **标题翻译**：Google 翻译网页接口（机器翻译，偶有错误；网页同时显示英文原标题）。
 
 ## 日常怎么用
