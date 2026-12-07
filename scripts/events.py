@@ -278,7 +278,7 @@ TAGS = [
     ("capital", r"buyback|repurchase|dividend|offering|stock split|share sale"),
     ("product", r"launch|unveil|FDA|approv|new chip|new model"),
 ]
-NAME_DROP = re.compile(r"\b(Common Stock|Class [A-C]( Common Stock| Ordinary Shares| Capital Stock)?|Ordinary Shares|American Depositary Shares|Capital Stock|Inc\.?|Incorporated|Corporation|Corp\.?|Company|Co\.?|Holdings?|Ltd\.?|plc|N\.V\.|S\.A\.|Group|Platforms)\b|,", re.I)
+NAME_DROP = re.compile(r"\b(Common Stock|Common Shares|Class [A-C]( Common Stock| Ordinary Shares| Capital Stock)?|Ordinary Shares|American Depositary Shares|Capital Stock|Inc\.?|Incorporated|Corporation|Corp\.?|Company|Co\.?|Holdings?|Ltd\.?|plc|N\.V\.|S\.A\.|Group|Platforms)\b|,", re.I)
 
 
 MAJOR = re.compile(r"Reuters|Bloomberg|CNBC|Wall Street Journal|WSJ|Financial Times|\bFT\b|Barron|MarketWatch|Investor's Business Daily|Associated Press|\bAP\b", re.I)
@@ -289,7 +289,9 @@ def company_name(t):
     try:
         j = get_json(f"https://api.nasdaq.com/api/quote/{t}/info?assetclass=stocks", headers=NASDAQ_H)
         n = ((j.get("data") or {}).get("companyName") or "").strip()
-        n = re.sub(r"\s+", " ", NAME_DROP.sub(" ", n)).strip(" .-")
+        n = re.split(r"\s+(each|representing|American Depositary|ADS|ADR)\b", n, maxsplit=1, flags=re.I)[0]
+        n = re.sub(r"\s*\(The\)", "", NAME_DROP.sub(" ", n))
+        n = re.sub(r"\s+\.", "", re.sub(r"\s+", " ", n)).strip(" .-")
         return n or None
     except Exception as e:
         log(f"  Nasdaq 公司名 {t}: {e}")
