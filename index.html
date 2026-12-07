@@ -6,24 +6,67 @@
 <title>GEX 小报</title>
 <style>
 :root{
+  /* 默认：液态玻璃 · 浅色。主题和深色模式只改这些变量（见下面的 data-scheme / data-theme） */
   --fg:#16171b;--mu:rgba(22,23,27,.58);--bd:rgba(22,23,27,.09);
-  --up:#0b8a43;--dn:#d23b2f;--upb:rgba(11,138,67,.13);--dnb:rgba(210,59,47,.12);--ac:#0a6cff;--warn:#8a5a00;--warnb:rgba(255,196,0,.18);
+  --g:#0b8a43;--r:#d23b2f;--gb:rgba(11,138,67,.13);--rb:rgba(210,59,47,.12);--ac:#0a6cff;--warn:#8a5a00;--warnb:rgba(255,196,0,.18);
   --glass:rgba(255,255,255,.52);--glass2:rgba(255,255,255,.34);--rim:rgba(255,255,255,.78);--rim2:rgba(255,255,255,.28);
   --shadow:0 10px 40px -12px rgba(30,40,90,.25),0 2px 6px -2px rgba(30,40,90,.08);--tr:rgba(22,23,27,.08);
   --bg:#eef0f6;--b1:#8ab6ff;--b2:#ffb3d1;--b3:#9ef0d6;--b4:#ffd49a;
+  --pill:rgba(255,255,255,.35);--pillh:rgba(255,255,255,.55);--thumb:rgba(255,255,255,.85);--thumbsh:0 4px 14px -4px rgba(30,40,90,.3),inset 0 1px 0 #fff;
+  --field:rgba(255,255,255,.45);--inner:rgba(255,255,255,.28);--innerh:rgba(255,255,255,.5);--expglass:rgba(255,255,255,.72);--optfg:#16171b;--optbg:#fff;
+  --sheen:.9;--blur:26px;--r1:24px;--r2:16px;--rp:999px;--pri:linear-gradient(180deg,#3d8bff,#0a6cff);--pritx:#fff;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;--fonthead:inherit;
 }
-@media (prefers-color-scheme:dark){:root{
+:root[data-scheme=dark]{
   --fg:#f2f3f7;--mu:rgba(242,243,247,.6);--bd:rgba(255,255,255,.09);
-  --up:#3fd67f;--dn:#ff6b5f;--upb:rgba(63,214,127,.16);--dnb:rgba(255,107,95,.16);--ac:#5aa2ff;--warn:#ffcf5c;--warnb:rgba(255,196,0,.14);
+  --g:#3fd67f;--r:#ff6b5f;--gb:rgba(63,214,127,.16);--rb:rgba(255,107,95,.16);--ac:#5aa2ff;--warn:#ffcf5c;--warnb:rgba(255,196,0,.14);
   --glass:rgba(40,42,52,.48);--glass2:rgba(40,42,52,.3);--rim:rgba(255,255,255,.2);--rim2:rgba(255,255,255,.05);
   --shadow:0 14px 44px -14px rgba(0,0,0,.6),0 2px 6px -2px rgba(0,0,0,.3);--tr:rgba(255,255,255,.1);
   --bg:#0c0d12;--b1:#2a4fb0;--b2:#7a2a66;--b3:#0f6f5c;--b4:#7a4a12;
-}}
+  --pill:rgba(255,255,255,.08);--pillh:rgba(255,255,255,.16);--thumb:rgba(255,255,255,.16);--thumbsh:0 4px 14px -4px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.25);
+  --field:rgba(0,0,0,.25);--inner:rgba(255,255,255,.04);--innerh:rgba(255,255,255,.1);--expglass:rgba(36,38,48,.82);--optfg:#f2f3f7;--optbg:#2a2c35;--sheen:.35;
+}
+/* 交易终端：纯黑、等宽字体、直角、无玻璃 */
+:root[data-theme=terminal]{
+  --fg:#e6edf3;--mu:rgba(230,237,243,.55);--bd:rgba(255,255,255,.08);--g:#00e676;--r:#ff4d4f;--gb:rgba(0,230,118,.12);--rb:rgba(255,77,79,.14);--ac:#29b6f6;
+  --glass:#0c0f13;--glass2:#0c0f13;--rim:rgba(255,255,255,.05);--rim2:#1e262f;--shadow:none;--tr:rgba(255,255,255,.08);
+  --bg:#050607;--b1:transparent;--b2:transparent;--b3:transparent;--b4:transparent;
+  --pill:#10151b;--pillh:#18212b;--thumb:#1f2a36;--thumbsh:none;--field:#080b0e;--inner:#10151b;--innerh:#16202a;--expglass:#0c0f13;--optfg:#e6edf3;--optbg:#0c0f13;
+  --sheen:0;--blur:0px;--r1:8px;--r2:6px;--rp:6px;--pri:#1565c0;--pritx:#fff;
+  --font:"SF Mono","JetBrains Mono",Menlo,Consolas,"PingFang SC","Microsoft YaHei",monospace;
+}
+/* 琥珀终端：黑底琥珀色文字、等宽字体 */
+:root[data-theme=amber]{
+  --fg:#ffb627;--mu:rgba(255,182,39,.62);--bd:rgba(255,182,39,.14);--g:#5bd17a;--r:#ff5c4d;--gb:rgba(91,209,122,.12);--rb:rgba(255,92,77,.14);--ac:#ffd166;--warn:#ffd166;--warnb:rgba(255,209,102,.12);
+  --glass:#110d02;--glass2:#110d02;--rim:rgba(255,182,39,.08);--rim2:rgba(255,182,39,.22);--shadow:none;--tr:rgba(255,182,39,.12);
+  --bg:#080600;--b1:transparent;--b2:transparent;--b3:transparent;--b4:transparent;
+  --pill:#171204;--pillh:#221a06;--thumb:#2c2208;--thumbsh:none;--field:#0c0901;--inner:#171204;--innerh:#211a07;--expglass:#110d02;--optfg:#ffb627;--optbg:#110d02;
+  --sheen:0;--blur:0px;--r1:4px;--r2:3px;--rp:4px;--pri:#ffb627;--pritx:#1a1200;
+  --font:"SF Mono","JetBrains Mono",Menlo,Consolas,"PingFang SC","Microsoft YaHei",monospace;
+}
+/* 午夜蓝：深海军蓝玻璃、青色强调 */
+:root[data-theme=midnight]{
+  --fg:#e8eefc;--mu:rgba(232,238,252,.6);--bd:rgba(140,170,255,.12);--g:#34d399;--r:#fb7185;--gb:rgba(52,211,153,.14);--rb:rgba(251,113,133,.15);--ac:#22d3ee;
+  --glass:rgba(16,28,60,.55);--glass2:rgba(10,20,46,.35);--rim:rgba(150,185,255,.22);--rim2:rgba(120,160,255,.12);--tr:rgba(140,170,255,.14);
+  --bg:#050a18;--b1:#1e3a8a;--b2:#0e7490;--b3:#4c1d95;--b4:#0f766e;
+  --pill:rgba(120,160,255,.10);--pillh:rgba(120,160,255,.2);--thumb:rgba(120,160,255,.24);--thumbsh:0 4px 14px -4px rgba(0,0,0,.6);--field:rgba(0,8,30,.4);
+  --inner:rgba(120,160,255,.06);--innerh:rgba(120,160,255,.12);--expglass:rgba(14,26,56,.88);--optfg:#e8eefc;--optbg:#0b1530;--pri:linear-gradient(180deg,#22d3ee,#0891b2);--pritx:#04121a;
+}
+/* 简洁白：白卡片、细边框、无玻璃，标题用衬线体 */
+:root[data-theme=paper]{
+  --fg:#1b1b1b;--mu:rgba(27,27,27,.58);--bd:rgba(0,0,0,.08);--g:#0a7d3c;--r:#c62828;--gb:rgba(10,125,60,.1);--rb:rgba(198,40,40,.1);--ac:#1d4ed8;
+  --glass:#fff;--glass2:#fff;--rim:#fff;--rim2:#e3e1da;--shadow:0 1px 2px rgba(0,0,0,.05);--tr:rgba(0,0,0,.07);
+  --bg:#f4f3ef;--b1:transparent;--b2:transparent;--b3:transparent;--b4:transparent;
+  --pill:#fff;--pillh:#f1efe9;--thumb:#ebe9e3;--thumbsh:none;--field:#fff;--inner:#faf9f6;--innerh:#f1efe9;--expglass:#fff;--optfg:#1b1b1b;--optbg:#fff;
+  --sheen:0;--blur:0px;--r1:12px;--r2:8px;--pri:#1d4ed8;--pritx:#fff;--fonthead:Georgia,"Songti SC","STSong","SimSun",serif;
+}
+/* 涨跌颜色：默认绿涨红跌（美股习惯），可改成红涨绿跌（A 股习惯） */
+:root{--up:var(--g);--dn:var(--r);--upb:var(--gb);--dnb:var(--rb)}
+:root[data-updown=cn]{--up:var(--r);--dn:var(--g);--upb:var(--rb);--dnb:var(--gb)}
 *{box-sizing:border-box}
-html{background:var(--bg);color-scheme:light dark}
-select.pill option{color:#16171b;background:#ffffff}
-@media (prefers-color-scheme:dark){select.pill option{color:#f2f3f7;background:#2a2c35}}
-body{margin:0;color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh}
+html{background:var(--bg)}
+select.pill option{color:var(--optfg);background:var(--optbg)}
+body{margin:0;color:var(--fg);font-family:var(--font);-webkit-font-smoothing:antialiased;min-height:100vh}
 /* soft colour field behind the glass */
 .bgf{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
 .bgf i{position:absolute;border-radius:50%;filter:blur(70px);opacity:.75}
@@ -33,57 +76,52 @@ body{margin:0;color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"SF P
 .bgf .b4{width:30vmax;height:30vmax;right:6vmax;bottom:-6vmax;background:var(--b4);opacity:.45}
 /* liquid glass */
 .glass{position:relative;background:linear-gradient(135deg,var(--glass) 0%,var(--glass2) 100%);
-  -webkit-backdrop-filter:blur(26px) saturate(185%);backdrop-filter:blur(26px) saturate(185%);
-  border:1px solid var(--rim2);border-radius:24px;box-shadow:var(--shadow),inset 0 1px 0 var(--rim),inset 0 -1px 0 var(--rim2)}
+  -webkit-backdrop-filter:blur(var(--blur)) saturate(185%);backdrop-filter:blur(var(--blur)) saturate(185%);
+  border:1px solid var(--rim2);border-radius:var(--r1);box-shadow:var(--shadow),inset 0 1px 0 var(--rim),inset 0 -1px 0 var(--rim2)}
 .glass::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
   background:linear-gradient(160deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,0) 32%,rgba(255,255,255,0) 70%,rgba(255,255,255,.18) 100%);
-  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;padding:1px;opacity:.9}
-@media (prefers-color-scheme:dark){.glass::before{opacity:.35}}
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;padding:1px;opacity:var(--sheen)}
 .wrap{max-width:1000px;margin:0 auto;padding:14px 14px 48px}
-.top0{position:sticky;top:10px;z-index:5;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px 10px 18px;border-radius:22px}
+.top0{position:sticky;top:10px;z-index:5;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px 10px 18px}
 .brand{font-size:16px;font-weight:700;letter-spacing:.2px;display:flex;align-items:center;gap:8px}
 .brand .dot{width:10px;height:10px;border-radius:50%;background:linear-gradient(135deg,var(--ac),#9b5cff);box-shadow:0 0 10px var(--ac)}
 .tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 button,select,input{font:inherit;font-size:13px;color:var(--fg)}
-.pill{background:rgba(255,255,255,.35);border:1px solid var(--rim2);border-radius:999px;padding:7px 14px;cursor:pointer;
+.pill{background:var(--pill);border:1px solid var(--rim2);border-radius:var(--rp);padding:7px 14px;cursor:pointer;
   -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:inset 0 1px 0 var(--rim);transition:transform .15s,background .15s}
-@media (prefers-color-scheme:dark){.pill{background:rgba(255,255,255,.08)}}
-.pill:hover{background:rgba(255,255,255,.55)}@media (prefers-color-scheme:dark){.pill:hover{background:rgba(255,255,255,.16)}}
+.pill:hover{background:var(--pillh)}
 .pill:active{transform:scale(.96)}
-.pill.pri{background:linear-gradient(180deg,#3d8bff,#0a6cff);border-color:rgba(255,255,255,.35);color:#fff;font-weight:600;box-shadow:0 6px 18px -6px rgba(10,108,255,.7),inset 0 1px 0 rgba(255,255,255,.45)}
+.pill.pri{background:var(--pri);border-color:rgba(255,255,255,.35);color:var(--pritx);font-weight:600;box-shadow:0 6px 18px -6px rgba(10,108,255,.7),inset 0 1px 0 rgba(255,255,255,.45)}
 .pill:disabled{opacity:.55;cursor:default}.pill.pri:disabled{opacity:.9}
 select.pill{appearance:none;-webkit-appearance:none;padding-right:28px;background-image:linear-gradient(45deg,transparent 50%,var(--mu) 50%),linear-gradient(135deg,var(--mu) 50%,transparent 50%);background-position:calc(100% - 15px) 52%,calc(100% - 10px) 52%;background-size:5px 5px;background-repeat:no-repeat}
 /* segmented control */
-.seg{display:inline-flex;position:relative;padding:4px;border-radius:999px;margin:16px 0 4px;gap:0}
-.seg button{position:relative;z-index:1;border:0;background:none;padding:9px 22px;border-radius:999px;cursor:pointer;font-size:14px;font-weight:600;color:var(--mu);transition:color .2s}
+.seg{display:inline-flex;position:relative;padding:4px;border-radius:var(--rp);margin:16px 0 4px;gap:0}
+.seg button{position:relative;z-index:1;border:0;background:none;padding:9px 22px;border-radius:var(--rp);cursor:pointer;font-size:14px;font-weight:600;color:var(--mu);transition:color .2s}
 .seg button.on{color:var(--fg)}
-.seg .thumb{position:absolute;top:4px;bottom:4px;border-radius:999px;background:rgba(255,255,255,.85);box-shadow:0 4px 14px -4px rgba(30,40,90,.3),inset 0 1px 0 #fff;transition:left .28s cubic-bezier(.3,1.4,.5,1),width .28s cubic-bezier(.3,1.4,.5,1)}
-@media (prefers-color-scheme:dark){.seg .thumb{background:rgba(255,255,255,.16);box-shadow:0 4px 14px -4px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.25)}}
+.seg .thumb{position:absolute;top:4px;bottom:4px;border-radius:var(--rp);background:var(--thumb);box-shadow:var(--thumbsh);transition:left .28s cubic-bezier(.3,1.4,.5,1),width .28s cubic-bezier(.3,1.4,.5,1)}
 .seg .cnt{font-size:11px;font-weight:600;margin-left:6px;padding:1px 7px;border-radius:999px;background:var(--tr)}
 .panel{padding:14px 18px;margin:12px 0;font-size:13px;line-height:1.6}
 .panel h4{margin:0 0 6px;font-size:14px;font-weight:600}
 .panel a{color:var(--ac)}
 .row2{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.field{flex:1;min-width:200px;background:rgba(255,255,255,.45);border:1px solid var(--rim2);border-radius:14px;padding:9px 14px;outline:none;box-shadow:inset 0 1px 2px rgba(0,0,0,.06)}
-@media (prefers-color-scheme:dark){.field{background:rgba(0,0,0,.25)}}
+.field{flex:1;min-width:200px;background:var(--field);border:1px solid var(--rim2);border-radius:var(--r2);padding:9px 14px;outline:none;box-shadow:inset 0 1px 2px rgba(0,0,0,.06)}
 .field:focus{border-color:var(--ac);box-shadow:0 0 0 3px rgba(10,108,255,.18)}
 .status{font-size:12px;color:var(--mu);min-height:0;margin:6px 4px 0}
 .top0 .status{flex-basis:100%;margin:0 2px 2px;font-size:12.5px;color:var(--fg)}
-.spin{display:inline-block;width:11px;height:11px;margin-right:6px;vertical-align:-1px;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;animation:sp .8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}.status:empty{display:none}.status.err{color:var(--dn)}.status.ok{color:var(--up)}
+.spin{display:inline-block;width:11px;height:11px;margin-right:6px;vertical-align:-1px;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;animation:sp .8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}.status:empty{display:none}.status.err{color:var(--r)}.status.ok{color:var(--g)}
 .status a{color:var(--ac)}
 .warn{background:var(--warnb);color:var(--warn);border-radius:16px;padding:9px 14px;font-size:12.5px;margin:10px 0;line-height:1.6;border:1px solid rgba(255,196,0,.25)}
 .hero{padding:18px 22px;margin:12px 0 14px}
-.hd{font-size:12px;color:var(--mu);margin:0 0 4px;letter-spacing:.2px}h1{font-size:21px;font-weight:700;margin:0 0 8px;line-height:1.35;letter-spacing:-.2px}
+.hd{font-size:12px;color:var(--mu);margin:0 0 4px;letter-spacing:.2px}h1{font-family:var(--fonthead);font-size:21px;font-weight:700;margin:0 0 8px;line-height:1.35;letter-spacing:-.2px}
 .ctx{font-size:13px;color:var(--mu);line-height:1.65;margin:0}
 .sec{font-size:12px;font-weight:700;color:var(--mu);margin:22px 6px 10px;letter-spacing:.8px;text-transform:uppercase}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;align-items:start}
 .c{padding:16px 18px}
-.top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.px{font-size:24px;font-weight:700;letter-spacing:-.3px}.chg{font-size:13px;font-weight:600;margin-left:8px;white-space:nowrap}.top>div:first-child{min-width:0}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.px{font-family:var(--fonthead);font-size:24px;font-weight:700;letter-spacing:-.3px}.chg{font-size:13px;font-weight:600;margin-left:8px;white-space:nowrap}.top>div:first-child{min-width:0}
 .badge{font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;white-space:nowrap;border:1px solid rgba(255,255,255,.35)}
 .sub{font-size:12px;color:var(--mu);margin:6px 0 8px;line-height:1.65}
 .walls{font-size:12px;margin:0 0 10px;line-height:1.65;color:var(--mu)}
-.lvrow{margin:8px -6px 0;padding:10px 12px 9px;border-radius:16px;background:rgba(255,255,255,.28);border:1px solid var(--rim2)}
-@media (prefers-color-scheme:dark){.lvrow{background:rgba(255,255,255,.04)}}
+.lvrow{margin:8px -6px 0;padding:10px 12px 9px;border-radius:var(--r2);background:var(--inner);border:1px solid var(--rim2)}
 .rt{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:14.5px}
 .lv{font-weight:700;white-space:nowrap}.tp{font-size:12px;color:var(--mu);text-align:right}.etf{font-size:12px;color:var(--mu);margin-top:2px}
 .pr{display:grid;grid-template-columns:72px 1fr 40px;align-items:center;gap:8px;font-size:12px;color:var(--mu);margin-top:6px}
@@ -95,15 +133,14 @@ select.pill{appearance:none;-webkit-appearance:none;padding-right:28px;backgroun
 .ev{padding:14px 20px;font-size:13px;line-height:1.75}.ev li{margin:3px 0}.ev a{color:var(--ac);text-decoration:none}.ev a:hover{text-decoration:underline}
 .notes{padding:12px 20px}.notes ul{font-size:13px;margin:0;padding-left:18px;line-height:1.75}
 .news .nm{font-size:12px;color:var(--mu);margin-left:8px}.news .mv{font-size:12px;white-space:nowrap}
-.nw{display:block;text-decoration:none;color:inherit;margin:8px -6px 0;padding:10px 12px;border-radius:16px;background:rgba(255,255,255,.28);border:1px solid var(--rim2);transition:background .15s}
-.nw:hover{background:rgba(255,255,255,.5)}@media (prefers-color-scheme:dark){.nw{background:rgba(255,255,255,.04)}.nw:hover{background:rgba(255,255,255,.1)}}
+.nw{display:block;text-decoration:none;color:inherit;margin:8px -6px 0;padding:10px 12px;border-radius:var(--r2);background:var(--inner);border:1px solid var(--rim2);transition:background .15s}
+.nw:hover{background:var(--innerh)}
 .nt{font-size:13.5px;line-height:1.45;font-weight:500}.norig{font-size:11.5px;color:var(--mu);line-height:1.4;margin-top:3px}.nmeta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:11.5px;color:var(--mu);margin-top:5px}
 .chip{font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;color:var(--cc);background:color-mix(in srgb,var(--cc) 14%,transparent);border:1px solid color-mix(in srgb,var(--cc) 30%,transparent)}
 .pcbar{display:inline-flex;width:90px;height:7px;border-radius:999px;overflow:hidden;vertical-align:middle;background:var(--tr)}.pcbar span{display:block;height:100%}.pcn{margin-left:8px;font-variant-numeric:tabular-nums}
 .ftab td,.ftab th{padding:6px 8px}
 .mkc .flags{display:flex;flex-direction:column;align-items:flex-end;gap:5px}.mkc .nm2{font-size:12px;color:var(--mu);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}
-.mkrow{font-size:12px;color:var(--mu);margin-top:6px;padding:7px 10px;border-radius:12px;background:rgba(255,255,255,.28);border:1px solid var(--rim2);line-height:1.6}
-@media (prefers-color-scheme:dark){.mkrow{background:rgba(255,255,255,.04)}}
+.mkrow{font-size:12px;color:var(--mu);margin-top:6px;padding:7px 10px;border-radius:var(--r2);background:var(--inner);border:1px solid var(--rim2);line-height:1.6}
 .ft{font-size:11px;color:var(--mu);margin:18px 8px 0;line-height:1.65}
 details{margin-top:10px}summary{cursor:pointer;font-size:12px;color:var(--ac);font-weight:500}
 table{border-collapse:collapse;width:100%;font-size:12px;margin-top:6px;font-variant-numeric:tabular-nums}th,td{padding:5px 6px;border-bottom:1px solid var(--bd);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}th{color:var(--mu);font-weight:500}
@@ -113,10 +150,9 @@ table{border-collapse:collapse;width:100%;font-size:12px;margin-top:6px;font-var
 @media (max-width:560px){.top0{padding:9px 10px 9px 14px;top:6px}.seg{display:flex}.seg button{flex:1;padding:9px 10px}.hero{padding:16px 18px}.c{padding:14px 15px}.px{font-size:22px}}
 /* image export: solid glass, no backdrop filter (screenshot renderers cannot draw it) */
 .exph{position:fixed;left:0;top:0;width:0;height:0;overflow:hidden;z-index:-5}
-.exp{width:760px;padding:22px 20px 18px;color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;
+.exp{width:760px;padding:22px 20px 18px;color:var(--fg);font-family:var(--font);
   background:radial-gradient(70% 45% at 0% 0%,color-mix(in srgb,var(--b1) 70%,transparent),transparent 70%),radial-gradient(55% 35% at 100% 18%,color-mix(in srgb,var(--b2) 50%,transparent),transparent 70%),radial-gradient(70% 40% at 35% 100%,color-mix(in srgb,var(--b3) 50%,transparent),transparent 70%),radial-gradient(40% 30% at 95% 95%,color-mix(in srgb,var(--b4) 45%,transparent),transparent 70%),var(--bg)}
-.exp .glass{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(255,255,255,.72)}
-@media (prefers-color-scheme:dark){.exp .glass{background:rgba(36,38,48,.82)}}
+.exp .glass{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--expglass)}
 .exp .glass::before{display:none}
 .exp details,.exp .hide{display:none!important}
 .exp .grid{grid-template-columns:repeat(2,1fr)}
@@ -132,6 +168,23 @@ table{border-collapse:collapse;width:100%;font-size:12px;margin-top:6px;font-var
 .mimg img{width:100%;display:block}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.glass{background:var(--bg)}}
 </style>
+<script>
+// 主题：在页面显示前就设好，避免闪一下默认主题
+(function () {
+  var st = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  window.gexApplyTheme = function () {
+    var t = st('gex_theme') || 'auto', h = document.documentElement;
+    var dark = t === 'auto' ? !!(mq && mq.matches) : !(t === 'glass-light' || t === 'paper');
+    h.dataset.theme = (t === 'auto' || t.indexOf('glass') === 0) ? 'glass' : t;
+    h.dataset.scheme = dark ? 'dark' : 'light';
+    h.dataset.updown = st('gex_updown') || 'us';
+    h.style.colorScheme = dark ? 'dark' : 'light';
+  };
+  window.gexApplyTheme();
+  if (mq && mq.addEventListener) mq.addEventListener('change', window.gexApplyTheme);
+})();
+</script>
 </head>
 <body>
 <div class="bgf" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i></div>
@@ -142,6 +195,7 @@ table{border-collapse:collapse;width:100%;font-size:12px;margin-top:6px;font-var
       <select id="hist" class="pill" title=""></select>
       <button id="btnUpd" class="pill pri"></button>
       <button id="btnImg" class="pill"></button>
+      <select id="theme" class="pill" title=""></select>
       <button id="btnSet" class="pill"></button>
       <button id="btnLang" class="pill">EN</button>
     </div>
@@ -163,6 +217,7 @@ table{border-collapse:collapse;width:100%;font-size:12px;margin-top:6px;font-var
       <button id="tokSave" class="pill"></button><button id="tokDel" class="pill"></button>
     </div>
     <div class="status" id="tokSt"></div>
+    <div class="row2" style="margin-top:12px"><label for="updown" id="udLbl" style="font-weight:600"></label><select id="updown" class="pill"></select></div>
   </div>
 
   <div class="panel glass hide" id="watchPanel">
@@ -202,6 +257,8 @@ const WORKFLOW = 'update.yml';
 // ------------------------------------------------------------------ strings
 const S = {
   zh: {
+    themeT: '主题', themes: {auto: '液态玻璃 · 跟随系统', 'glass-light': '液态玻璃 · 浅色', 'glass-dark': '液态玻璃 · 深色', terminal: '交易终端', amber: '琥珀终端', midnight: '午夜蓝', paper: '简洁白'},
+    udLbl: '涨跌颜色', ud: {us: '绿涨红跌（美股习惯）', cn: '红涨绿跌（A 股习惯）'},
     title: 'GEX 小报', img: '生成图片', imgTitle: '报告图片', imgTip: '手机上可长按图片保存或转发；也可以用下面的按钮。', imgSave: '保存图片', imgCopy: '复制', imgShare: '分享', imgCopied: '已复制', imgMaking: '正在生成图片…', imgErr: e => `生成图片失败：${e}`, imgFoot: '不构成投资建议', tabName: {core: 'SPY / QQQ', watch: '自选股', flow: '期权大单'}, upd: '更新', busy: s => `更新中 ${s}`, set: '设置', lang: 'EN', watchLbl: '自选股', watchPh: '例如 NVDA, TSLA, AAPL（逗号分隔，最多 12 个）；改完按“更新”',
     hist: '历史报告', latest: '最新',
     modes: {pre: '盘前', mid: '盘中', post: '盘后'}, small: '小结', today: '今日收盘', close: '收盘',
@@ -269,6 +326,8 @@ const S = {
     noData: '还没有数据。第一次运行完成后这里会显示小报。', loadErr: e => `读取数据失败：${e}`,
   },
   en: {
+    themeT: 'Theme', themes: {auto: 'Liquid glass · system', 'glass-light': 'Liquid glass · light', 'glass-dark': 'Liquid glass · dark', terminal: 'Trading terminal', amber: 'Amber terminal', midnight: 'Midnight blue', paper: 'Clean white'},
+    udLbl: 'Up / down colours', ud: {us: 'Green up, red down (US)', cn: 'Red up, green down (China)'},
     title: 'GEX Brief', img: 'Image', imgTitle: 'Report image', imgTip: 'On a phone, long-press the image to save or share it; or use the buttons below.', imgSave: 'Save image', imgCopy: 'Copy', imgShare: 'Share', imgCopied: 'Copied', imgMaking: 'Generating image…', imgErr: e => `Could not generate the image: ${e}`, imgFoot: 'Not investment advice', tabName: {core: 'SPY / QQQ', watch: 'Watchlist', flow: 'Options flow'}, upd: 'Update', busy: s => `Updating ${s}`, set: 'Settings', lang: '中文', watchLbl: 'Watchlist', watchPh: 'e.g. NVDA, TSLA, AAPL (comma-separated, up to 12); press Update after editing',
     hist: 'Report history', latest: 'Latest',
     modes: {pre: 'Pre-market', mid: 'Intraday', post: 'After-close'}, small: ' brief', today: "today's close", close: 'close',
@@ -401,7 +460,7 @@ function crossTxt(a) {
 }
 function card(a, r) {
   const t = T(), neg = a.regime === 'neg';
-  let h = `<div class="c glass"><div class="top"><div><span class="px">${a.t} $${f2(a.S)}</span>${a.chg != null ? `<span class="chg" style="color:var(--${a.chg >= 0 ? 'up' : 'dn'})">${sp(a.chg)}%</span>` : ''}</div><span class="badge" style="background:var(--${neg ? 'dnb' : 'upb'});color:var(--${neg ? 'dn' : 'up'})">${neg ? t.neg : t.pos}</span></div>`;
+  let h = `<div class="c glass"><div class="top"><div><span class="px">${a.t} $${f2(a.S)}</span>${a.chg != null ? `<span class="chg" style="color:var(--${a.chg >= 0 ? 'up' : 'dn'})">${sp(a.chg)}%</span>` : ''}</div><span class="badge" style="background:var(--${neg ? 'rb' : 'gb'});color:var(--${neg ? 'r' : 'g'})">${neg ? t.neg : t.pos}</span></div>`;
   const sub = [a.zero == null ? t.gapNone : t.gap(pct(a.zero / a.S - 1)), a.ma200 ? t.ma(f2(a.ma200), pct(a.ma200 / a.S - 1)) : '', t.em((a.sig * 100).toFixed(1) + '%'), r.mode !== 'pre' ? t.range(f2(a.lo), f2(a.hi)) : ''].filter(Boolean).join(' · ');
   h += `<div class="sub">${esc(sub)}${a.bull && a.pB != null ? `<br>${a.bull} $${f2(a.pB)} · ${a.bear} $${f2(a.pR)}` : ''}</div>`;
   h += `<div class="walls">${wallsHtml(a)}</div>`;
@@ -503,7 +562,7 @@ function marketHtml(r) {
   h += '<div class="grid">';
   for (const x of m.items) {
     const fmtK = K => K % 1 ? K.toFixed(1) : K;
-    h += `<div class="c glass mkc"><div class="top"><div style="min-width:0"><span class="px" style="font-size:19px">${esc(x.t)}</span>${x.chg != null ? `<span class="chg" style="color:var(--${x.chg >= 0 ? 'up' : 'dn'})">${sp(x.chg)}%</span>` : ''}<div class="nm2">${esc(x.name || '')}${x.S ? ` · $${f2(x.S)}` : ''}</div></div><div class="flags">${x.flag ? `<span class="badge" style="background:var(--dnb);color:var(--dn)">${M.flag}</span>` : ''}${x.bigNew ? `<span class="badge" style="background:rgba(10,108,255,.14);color:var(--ac)">${M.bigNew}</span>` : ''}${x.earn ? `<span class="chip" style="--cc:#c26a00">${esc(M.earn(md(x.earn)))}</span>` : ''}</div></div>`;
+    h += `<div class="c glass mkc"><div class="top"><div style="min-width:0"><span class="px" style="font-size:19px">${esc(x.t)}</span>${x.chg != null ? `<span class="chg" style="color:var(--${x.chg >= 0 ? 'up' : 'dn'})">${sp(x.chg)}%</span>` : ''}<div class="nm2">${esc(x.name || '')}${x.S ? ` · $${f2(x.S)}` : ''}</div></div><div class="flags">${x.flag ? `<span class="badge" style="background:var(--rb);color:var(--r)">${M.flag}</span>` : ''}${x.bigNew ? `<span class="badge" style="background:rgba(10,108,255,.14);color:var(--ac)">${M.bigNew}</span>` : ''}${x.earn ? `<span class="chip" style="--cc:#c26a00">${esc(M.earn(md(x.earn)))}</span>` : ''}</div></div>`;
     const rv = x.rvol != null ? x.rvol.toFixed(1) : null;
     h += `<div class="sub" style="margin-top:8px"><b style="color:var(--fg)">${esc(M.rv(rv, fInt(x.est)))}</b> · ${esc(M.callShare(Math.round(x.callShare * 100)))}<br>${esc(M.newP(fUSD(x.newPrem), fUSD(x.newCall)))}</div>`;
     if (x.src === 'yahoo') h += `<div class="src" style="margin-top:0">${esc(M.ysrc)}</div>`;
@@ -584,6 +643,9 @@ function render() {
   $('watchPanel').classList.toggle('hide', TAB !== 'watch'); moveThumb();
   $('setTitle').textContent = t.setTitle; $('setHelp').innerHTML = t.setHelp(); $('tokIn').placeholder = t.tokPh; $('tokSave').textContent = t.save; $('tokDel').textContent = t.del;
   renderHist();
+  const th = store.get('gex_theme') || 'auto', ud = store.get('gex_updown') || 'us';
+  $('theme').innerHTML = Object.entries(t.themes).map(([k, v]) => `<option value="${k}"${k === th ? ' selected' : ''}>${v}</option>`).join(''); $('theme').title = t.themeT;
+  $('udLbl').textContent = t.udLbl; $('updown').innerHTML = Object.entries(t.ud).map(([k, v]) => `<option value="${k}"${k === ud ? ' selected' : ''}>${v}</option>`).join('');
   if (!r) return;
   const core = r.core, watch = r.watch || [], modeName = t.modes[r.mode];
   const time = r.generated.replace(/^\d{4}-(\d{2})-(\d{2}) /, (m0, a, b) => `${+a}/${+b} `);
@@ -746,6 +808,8 @@ async function makeImage() {
   holder.remove(); $('btnImg').disabled = false; $('btnImg').textContent = old;
 }
 $('btnImg').onclick = makeImage;
+$('theme').onchange = () => { store.set('gex_theme', $('theme').value); window.gexApplyTheme(); moveThumb(); };
+$('updown').onchange = () => { store.set('gex_updown', $('updown').value); window.gexApplyTheme(); };
 $('imgClose').onclick = () => $('imgModal').classList.add('hide');
 $('imgModal').onclick = e => { if (e.target === $('imgModal')) $('imgModal').classList.add('hide'); };
 $('imgSave').onclick = () => { if (!IMG) return; const a = document.createElement('a'); a.href = $('imgOut').src; a.download = IMG.name; document.body.appendChild(a); a.click(); a.remove(); };
