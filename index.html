@@ -26,23 +26,21 @@
   --pill:rgba(255,255,255,.08);--pillh:rgba(255,255,255,.16);--thumb:rgba(255,255,255,.16);--thumbsh:0 4px 14px -4px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.25);
   --field:rgba(0,0,0,.25);--inner:rgba(255,255,255,.04);--innerh:rgba(255,255,255,.1);--expglass:rgba(36,38,48,.82);--optfg:#f2f3f7;--optbg:#2a2c35;--sheen:.35;
 }
-/* 交易终端：纯黑、等宽字体、直角、无玻璃 */
-:root[data-theme=terminal]{
-  --fg:#e6edf3;--mu:rgba(230,237,243,.55);--bd:rgba(255,255,255,.08);--g:#00e676;--r:#ff4d4f;--gb:rgba(0,230,118,.12);--rb:rgba(255,77,79,.14);--ac:#29b6f6;
-  --glass:#0c0f13;--glass2:#0c0f13;--rim:rgba(255,255,255,.05);--rim2:#1e262f;--shadow:none;--tr:rgba(255,255,255,.08);
-  --bg:#050607;--b1:transparent;--b2:transparent;--b3:transparent;--b4:transparent;
-  --pill:#10151b;--pillh:#18212b;--thumb:#1f2a36;--thumbsh:none;--field:#080b0e;--inner:#10151b;--innerh:#16202a;--expglass:#0c0f13;--optfg:#e6edf3;--optbg:#0c0f13;
-  --sheen:0;--blur:0px;--r1:8px;--r2:6px;--rp:6px;--pri:#1565c0;--pritx:#fff;
-  --font:"SF Mono","JetBrains Mono",Menlo,Consolas,"PingFang SC","Microsoft YaHei",monospace;
+/* 石墨：现代深灰交易软件风格，实色卡片、细边框、圆角，淡紫蓝强调 */
+:root[data-theme=graphite]{
+  --fg:#ececf1;--mu:rgba(236,236,241,.56);--bd:rgba(255,255,255,.07);--g:#22c55e;--r:#f43f5e;--gb:rgba(34,197,94,.14);--rb:rgba(244,63,94,.14);--ac:#8b9dff;
+  --glass:#1b1d22;--glass2:#17191d;--rim:rgba(255,255,255,.05);--rim2:#2a2d34;--shadow:0 10px 28px -14px rgba(0,0,0,.7);--tr:rgba(255,255,255,.08);
+  --bg:#0f1013;--b1:transparent;--b2:transparent;--b3:transparent;--b4:transparent;
+  --pill:#22252b;--pillh:#2b2f36;--thumb:#33373f;--thumbsh:0 2px 8px -2px rgba(0,0,0,.6);--field:#141619;--inner:#212329;--innerh:#282b32;--expglass:#1b1d22;--optfg:#ececf1;--optbg:#1b1d22;
+  --sheen:0;--blur:0px;--r1:16px;--r2:12px;--rp:10px;--pri:linear-gradient(180deg,#9aa9ff,#6f7ff2);--pritx:#fff;
 }
-/* 琥珀终端：黑底琥珀色文字、等宽字体 */
-:root[data-theme=amber]{
-  --fg:#ffb627;--mu:rgba(255,182,39,.62);--bd:rgba(255,182,39,.14);--g:#5bd17a;--r:#ff5c4d;--gb:rgba(91,209,122,.12);--rb:rgba(255,92,77,.14);--ac:#ffd166;--warn:#ffd166;--warnb:rgba(255,209,102,.12);
-  --glass:#110d02;--glass2:#110d02;--rim:rgba(255,182,39,.08);--rim2:rgba(255,182,39,.22);--shadow:none;--tr:rgba(255,182,39,.12);
-  --bg:#080600;--b1:transparent;--b2:transparent;--b3:transparent;--b4:transparent;
-  --pill:#171204;--pillh:#221a06;--thumb:#2c2208;--thumbsh:none;--field:#0c0901;--inner:#171204;--innerh:#211a07;--expglass:#110d02;--optfg:#ffb627;--optbg:#110d02;
-  --sheen:0;--blur:0px;--r1:4px;--r2:3px;--rp:4px;--pri:#ffb627;--pritx:#1a1200;
-  --font:"SF Mono","JetBrains Mono",Menlo,Consolas,"PingFang SC","Microsoft YaHei",monospace;
+/* 暖沙：米色暖调浅色主题，实色卡片、柔和阴影，赤陶色强调 */
+:root[data-theme=sand]{
+  --fg:#2b2620;--mu:rgba(43,38,32,.58);--bd:rgba(90,70,40,.1);--g:#2f7d4f;--r:#b8432f;--gb:rgba(47,125,79,.12);--rb:rgba(184,67,47,.12);--ac:#b5651d;--warn:#8a5a00;
+  --glass:#fbf8f2;--glass2:#f8f3ea;--rim:#fff;--rim2:#e6dccb;--shadow:0 8px 24px -14px rgba(120,90,50,.35);--tr:rgba(90,70,40,.1);
+  --bg:#f1eadd;--b1:transparent;--b2:transparent;--b3:transparent;--b4:transparent;
+  --pill:#fbf8f2;--pillh:#efe6d8;--thumb:#e8dccb;--thumbsh:0 2px 6px -2px rgba(120,90,50,.3);--field:#fffdf9;--inner:#f6f0e6;--innerh:#efe6d8;--expglass:#fbf8f2;--optfg:#2b2620;--optbg:#fbf8f2;
+  --sheen:0;--blur:0px;--r1:18px;--r2:12px;--pri:linear-gradient(180deg,#c97a33,#a95a17);--pritx:#fff;
 }
 /* 午夜蓝：深海军蓝玻璃、青色强调 */
 :root[data-theme=midnight]{
@@ -175,7 +173,8 @@ table{border-collapse:collapse;width:100%;font-size:12px;margin-top:6px;font-var
   var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
   window.gexApplyTheme = function () {
     var t = st('gex_theme') || 'auto', h = document.documentElement;
-    var dark = t === 'auto' ? !!(mq && mq.matches) : !(t === 'glass-light' || t === 'paper');
+    if (t === 'terminal') t = 'graphite'; else if (t === 'amber') t = 'sand'; // 旧主题名换成新主题
+    var dark = t === 'auto' ? !!(mq && mq.matches) : !(t === 'glass-light' || t === 'paper' || t === 'sand');
     h.dataset.theme = (t === 'auto' || t.indexOf('glass') === 0) ? 'glass' : t;
     h.dataset.scheme = dark ? 'dark' : 'light';
     h.dataset.updown = st('gex_updown') || 'us';
@@ -257,7 +256,7 @@ const WORKFLOW = 'update.yml';
 // ------------------------------------------------------------------ strings
 const S = {
   zh: {
-    themeT: '主题', themes: {auto: '液态玻璃 · 跟随系统', 'glass-light': '液态玻璃 · 浅色', 'glass-dark': '液态玻璃 · 深色', terminal: '交易终端', amber: '琥珀终端', midnight: '午夜蓝', paper: '简洁白'},
+    themeT: '主题', themes: {auto: '液态玻璃 · 跟随系统', 'glass-light': '液态玻璃 · 浅色', 'glass-dark': '液态玻璃 · 深色', graphite: '石墨深灰', sand: '暖沙米色', midnight: '午夜蓝', paper: '简洁白'},
     udLbl: '涨跌颜色', ud: {us: '绿涨红跌（美股习惯）', cn: '红涨绿跌（A 股习惯）'},
     title: 'GEX 小报', img: '生成图片', imgTitle: '报告图片', imgTip: '手机上可长按图片保存或转发；也可以用下面的按钮。', imgSave: '保存图片', imgCopy: '复制', imgShare: '分享', imgCopied: '已复制', imgMaking: '正在生成图片…', imgErr: e => `生成图片失败：${e}`, imgFoot: '不构成投资建议', tabName: {core: 'SPY / QQQ', watch: '自选股', flow: '期权大单'}, upd: '更新', busy: s => `更新中 ${s}`, set: '设置', lang: 'EN', watchLbl: '自选股', watchPh: '例如 NVDA, TSLA, AAPL（逗号分隔，最多 12 个）；改完按“更新”',
     hist: '历史报告', latest: '最新',
@@ -326,7 +325,7 @@ const S = {
     noData: '还没有数据。第一次运行完成后这里会显示小报。', loadErr: e => `读取数据失败：${e}`,
   },
   en: {
-    themeT: 'Theme', themes: {auto: 'Liquid glass · system', 'glass-light': 'Liquid glass · light', 'glass-dark': 'Liquid glass · dark', terminal: 'Trading terminal', amber: 'Amber terminal', midnight: 'Midnight blue', paper: 'Clean white'},
+    themeT: 'Theme', themes: {auto: 'Liquid glass · system', 'glass-light': 'Liquid glass · light', 'glass-dark': 'Liquid glass · dark', graphite: 'Graphite', sand: 'Warm sand', midnight: 'Midnight blue', paper: 'Clean white'},
     udLbl: 'Up / down colours', ud: {us: 'Green up, red down (US)', cn: 'Red up, green down (China)'},
     title: 'GEX Brief', img: 'Image', imgTitle: 'Report image', imgTip: 'On a phone, long-press the image to save or share it; or use the buttons below.', imgSave: 'Save image', imgCopy: 'Copy', imgShare: 'Share', imgCopied: 'Copied', imgMaking: 'Generating image…', imgErr: e => `Could not generate the image: ${e}`, imgFoot: 'Not investment advice', tabName: {core: 'SPY / QQQ', watch: 'Watchlist', flow: 'Options flow'}, upd: 'Update', busy: s => `Updating ${s}`, set: 'Settings', lang: '中文', watchLbl: 'Watchlist', watchPh: 'e.g. NVDA, TSLA, AAPL (comma-separated, up to 12); press Update after editing',
     hist: 'Report history', latest: 'Latest',
@@ -643,7 +642,7 @@ function render() {
   $('watchPanel').classList.toggle('hide', TAB !== 'watch'); moveThumb();
   $('setTitle').textContent = t.setTitle; $('setHelp').innerHTML = t.setHelp(); $('tokIn').placeholder = t.tokPh; $('tokSave').textContent = t.save; $('tokDel').textContent = t.del;
   renderHist();
-  const th = store.get('gex_theme') || 'auto', ud = store.get('gex_updown') || 'us';
+  const th = ({terminal: 'graphite', amber: 'sand'})[store.get('gex_theme')] || store.get('gex_theme') || 'auto', ud = store.get('gex_updown') || 'us';
   $('theme').innerHTML = Object.entries(t.themes).map(([k, v]) => `<option value="${k}"${k === th ? ' selected' : ''}>${v}</option>`).join(''); $('theme').title = t.themeT;
   $('udLbl').textContent = t.udLbl; $('updown').innerHTML = Object.entries(t.ud).map(([k, v]) => `<option value="${k}"${k === ud ? ' selected' : ''}>${v}</option>`).join('');
   if (!r) return;
