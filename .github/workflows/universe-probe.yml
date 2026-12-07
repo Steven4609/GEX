@@ -1,0 +1,38 @@
+# 临时测试：哪些免费数据源能给出“全市场期权最活跃的标的”。测完会删除。
+name: Universe probe (temp)
+on:
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install curl_cffi
+      - name: Probe
+        shell: python
+        run: |
+          from curl_cffi import requests as r
+          s = r.Session(impersonate="chrome")
+          urls = [
+            "https://www.cboe.com/us/options/market_statistics/symbol_data/csv/?mkt=cone",
+            "https://www.cboe.com/us/options/market_statistics/symbol_data/csv/?mkt=opt",
+            "https://www.cboe.com/us/options/market_statistics/symbol_data/?mkt=cone",
+            "https://www.cboe.com/us/options/market_statistics/most_active/",
+            "https://marketdata.theocc.com/volume-query?reportDate=20261204&format=csv&volumeQueryType=O&symbolType=ALL&symbol=&reportType=D&accountType=ALL&productKind=ALL&porc=BOTH",
+            "https://marketdata.theocc.com/volume-query?reportDate=20261204&format=csv&volumeQueryType=O&symbolType=U&symbol=NVDA&reportType=D&accountType=ALL&productKind=ALL&porc=BOTH",
+            "https://marketdata.theocc.com/daily-volume-statistics?reportDate=20261204&format=csv",
+            "https://marketdata.theocc.com/trade-volume-download?reportDate=20261204&format=csv",
+          ]
+          for u in urls:
+              try:
+                  x = s.get(u, timeout=40)
+                  body = x.text
+                  print("=====", x.status_code, len(body), u)
+                  print(body[:700].replace("\r", ""))
+                  lines = body.splitlines()
+                  print("... lines:", len(lines), "| last:", lines[-1][:200] if lines else "")
+              except Exception as e:
+                  print("=====", "ERR", u, e)
