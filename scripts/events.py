@@ -220,6 +220,19 @@ def ext_kind(ts):
     return "pre" if 4 <= h < 9.5 else "post" if 16 <= h < 20 else "night" if (h >= 20 or h < 4) else "post"
 
 
+def official_close(t):
+    """Yahoo Finance 的官方收盘价和上一个收盘价（来自收盘竞价，与券商、Yahoo 网页一致）；取不到时返回 None。"""
+    try:
+        import yfinance as yf
+
+        fi = yf.Ticker(t).fast_info
+        close, prev = fi.get("lastPrice"), fi.get("regularMarketPreviousClose") or fi.get("previousClose")
+        return (float(close), float(prev)) if close and prev else None
+    except Exception as e:
+        log(f"  Yahoo close {t}: {e}")
+        return None
+
+
 def moves(names):
     """Day % change and after-hours % change per ticker."""
     out = {}
@@ -230,12 +243,19 @@ def moves(names):
             p, s = d.get("primaryData") or {}, d.get("secondaryData") or {}
             # Nasdaq 的规则：正常交易时段只有 primaryData（当天涨跌）；盘前、盘后、夜盘时 primaryData 是延长时段的最新价
             # （涨跌相对上一个收盘价），secondaryData 才是常规时段收盘（时间写着 “Closed at …”）。
+            # 注意：secondaryData 里的 “Closed at …” 价格是 Nasdaq 交易所自己的最后一笔成交，不是官方收盘价
+            # （官方收盘价来自收盘竞价，两者常差零点几个百分点），所以收盘后改用 Yahoo 的官方收盘价重算涨跌。
             if s and s.get("percentageChange"):
-                reg, ext = s, p
+                chg, ah = pct(s.get("percentageChange")), pct(p.get("percentageChange"))
+                off = official_close(t)
+                if off:
+                    close, prev = off
+                    chg = (close / prev - 1) * 100
+                    xp = pct(p.get("lastSalePrice"))
+                    ah = (xp / close - 1) * 100 if xp else ah
+                out[t] = {"chg": chg, "ah": ah, "ext": ext_kind(p.get("lastTradeTimestamp"))}
             else:
-                reg, ext = p, None
-            out[t] = {"chg": pct(reg.get("percentageChange")), "ah": pct(ext.get("percentageChange")) if ext else None,
-                      "ext": ext_kind(ext.get("lastTradeTimestamp")) if ext else None}
+                out[t] = {"chg": pct(p.get("percentageChange")), "ah": None, "ext": None}
             time.sleep(0.15)
         except Exception as e:
             log(f"  Nasdaq quote {t}: {e}")
