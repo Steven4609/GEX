@@ -1,0 +1,65 @@
+# 清理仓库的旧历史：只保留最近 N 天（默认 90 天）的提交记录，更早的提交从历史里删掉，仓库就不会越来越大。
+# 仓库里现有的文件一个都不删（代码、跟踪表、最近 30 天的报告都在）；只是 GitHub 上“看以前的版本”最多只能看到 90 天前。
+# 每月 1 日 UTC 08:23（美东凌晨 3–4 点，没有更新任务在跑）自动运行；也可以在 Actions 页面手动运行，并改保留天数。
+# 做法：把“90 天内最早的那次提交”改成历史的起点（它本身就包含当时的全部文件），然后强制推送 main。
+name: GEX prune history
+
+on:
+  schedule:
+    - cron: "23 8 1 * *"
+  workflow_dispatch:
+    inputs:
+      keep_days:
+        description: "保留最近多少天的提交历史"
+        required: false
+        default: "90"
+
+permissions:
+  contents: write
+
+# 和更新任务用同一个排队组：清理时不会有更新同时在跑，清理完更新任务再接着跑
+concurrency:
+  group: gex-update
+  cancel-in-progress: false
+
+jobs:
+  prune:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Cut history older than the keep window
+        env:
+          KEEP_DAYS: ${{ inputs.keep_days || '90' }}
+          FILTER_BRANCH_SQUELCH_WARNING: "1"
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          orig=$(git rev-parse HEAD)
+          cutoff=$(date -u -d "$KEEP_DAYS days ago" +%s)
+          echo "保留 $KEEP_DAYS 天：$(date -u -d @$cutoff '+%Y-%m-%d %H:%M') UTC 之后的提交"
+          total=$(git rev-list --count HEAD)
+          # 保留窗口内最早的一次提交，作为新的历史起点
+          base=$(git rev-list --reverse --first-parent --since="@$cutoff" HEAD | head -n 1)
+          if [ -z "$base" ]; then
+            echo "保留窗口内没有提交，不处理"; exit 0
+          fi
+          if ! git rev-parse -q --verify "$base^" >/dev/null; then
+            echo "最早的提交还没超过 $KEEP_DAYS 天，不用清理（共 $total 次提交）"; exit 0
+          fi
+          git replace --graft "$base"
+          git filter-branch -f -- HEAD
+          git for-each-ref --format='%(refname)' refs/replace/ | xargs -r -n1 git update-ref -d
+          rm -rf .git/refs/original
+          # 核对：文件内容和清理前完全一样
+          if [ "$(git rev-parse HEAD^{tree})" != "$(git rev-parse $orig^{tree})" ]; then
+            echo "清理后文件内容不一致，放弃"; exit 1
+          fi
+          echo "提交数：$total → $(git rev-list --count HEAD)"
+          # 只有在 main 仍是清理前那一版时才推送；期间若有新提交，这次放弃，下个月再清理
+          git push --force-with-lease=main:"$orig" origin HEAD:main
+          echo "完成。GitHub 会在之后的例行维护中回收空间，仓库大小显示可能要过几天到几周才变小。"

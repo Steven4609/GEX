@@ -26,6 +26,7 @@ SPY / QQQ 和自选股的伽马敞口（GEX）小报。**交易日盘中约每 1
 | `scripts/probe.py` | 数据源连通测试（由 probe.yml 调用） |
 | `vendor/modern-screenshot.mjs` | 网页“生成图片”按钮用的截图库（modern-screenshot 4.7.0，MIT 许可，见同目录 LICENSE） |
 | `.github/workflows/update.yml` | 定时和手动更新任务 |
+| `.github/workflows/prune.yml` | 每月 1 日自动清理 90 天以前的提交历史（文件不删），防止仓库越来越大；也可在 Actions 页面手动运行并改天数 |
 | `.github/workflows/probe.yml` | 一次性测试：GitHub 服务器能否连上各数据源 |
 
 ## 数据源
