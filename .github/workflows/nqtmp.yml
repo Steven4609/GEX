@@ -1,0 +1,19 @@
+name: tmp nasdaq quote check
+on: workflow_dispatch
+jobs:
+  q:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          pip install -q curl_cffi
+          python - <<'PY'
+          from curl_cffi import requests as r
+          import json
+          for t in ["NVDA","AMD","AVGO"]:
+              x=r.get(f"https://api.nasdaq.com/api/quote/{t}/info?assetclass=stocks",headers={"Origin":"https://www.nasdaq.com","Referer":"https://www.nasdaq.com/"},impersonate="chrome",timeout=20)
+              d=x.json()["data"]
+              print(t, d.get("marketStatus"))
+              for k in ("primaryData","secondaryData"):
+                  v=d.get(k) or {}
+                  print(" ",k, {a:v.get(a) for a in ("lastSalePrice","netChange","percentageChange","lastTradeTimestamp","isRealTime")})
+          PY
