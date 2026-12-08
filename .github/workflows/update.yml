@@ -5,6 +5,8 @@
 #   盘后：UTC 22:10 – 02:40 每 30 分钟一个时间点（冬令时 ET 17:10 – 21:40，夏令时 ET 18:10 – 22:40），
 #         脚本只在最近一个交易日收盘 1 小时 45 分之后、且它的盘后报告还没生成时才计算，所以每天只出一份；
 #         即使 GitHub 把任务拖到第二天凌晨，也会补上前一天的盘后报告。
+# GitHub 自带的定时任务是“尽力而为”，忙的时候会整天不触发；所以另外用外部定时服务（cron-job.org）准点调用本任务，
+# 调用时带 auto=yes，规则和上面完全一样（盘中约每 15 分钟、盘后一份），两边重复触发也不会多出报告。
 name: GEX update
 
 on:
@@ -16,6 +18,10 @@ on:
     inputs:
       tickers:
         description: "自选股代码，逗号分隔（留空 = 不改；none = 清空）"
+        required: false
+        default: ""
+      auto:
+        description: "外部定时服务用：填 yes 时按定时任务的规则运行（不在盘中或盘后时段就跳过）；手动更新留空"
         required: false
         default: ""
       source:
@@ -59,12 +65,13 @@ jobs:
           GEX_SOURCE: ${{ inputs.source || 'cboe' }}
           TICKERS: ${{ inputs.tickers }}
           EVENT: ${{ github.event_name }}
+          AUTO: ${{ inputs.auto }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
           for attempt in 1 2 3; do
             git fetch -q origin main && git reset -q --hard origin/main
-            if [ "$EVENT" = "schedule" ]; then
+            if [ "$EVENT" = "schedule" ] || [ "$AUTO" = "yes" ]; then
               python scripts/run.py --scheduled
             else
               python scripts/run.py --tickers "$TICKERS"
