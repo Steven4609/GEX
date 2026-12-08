@@ -266,7 +266,7 @@ const S = {
     udLbl: '涨跌颜色', ud: {us: '绿涨红跌（美股习惯）', cn: '红涨绿跌（A 股习惯）'},
     title: 'GEX 小报', img: '生成图片', imgTitle: '报告图片', imgTip: '手机上可长按图片保存或转发；也可以用下面的按钮。', imgSave: '保存图片', imgCopy: '复制', imgShare: '分享', imgCopied: '已复制', imgMaking: '正在生成图片…', imgErr: e => `生成图片失败：${e}`, imgFoot: '不构成投资建议', tabName: {core: 'SPY / QQQ', watch: '自选股', flow: '期权大单'}, upd: '更新', busy: s => `更新中 ${s}`, set: '设置', lang: 'EN', watchLbl: '自选股', watchPh: '例如 NVDA, TSLA, AAPL（逗号分隔，最多 12 个）；改完按“更新”',
     hist: '历史报告', latest: '最新',
-    modes: {pre: '盘前', mid: '盘中', post: '盘后'}, small: '小结', today: '今日收盘', close: '收盘',
+    modes: {pre: '盘前', mid: '盘中', post: '盘后', live: '盘中自动'}, small: '小结', today: '今日收盘', close: '收盘',
     wd: ['周日', '周一', '周二', '周三', '周四', '周五', '周六'],
     headNeg: '两指负伽马，下跌一侧更易加速', headPos: '两指正伽马，波动收敛、区间为主', split: '两指分化',
     neg: '负伽马', pos: '正伽马', gapNone: '零伽马位不在 ±7% 内', gap: p => `离零伽马位 ${p}`, ma: (v, p) => `200 日线 $${v}（${p}）`, em: p => `预期波幅 ±${p}`, range: (l, h) => `日内 $${l}–${h}`,
@@ -321,9 +321,10 @@ const S = {
     detail: '详细数据', dNet: '净伽马，全到期日（每 1% 波动）', d7: '7 天内到期', dNear: d => `最近到期 ${d}`, dZero: '零伽马位', dNeg: '最大负伽马行', dIV: '隐含波动率（年化）', dTo: '到目标收盘', dProf: '净伽马曲线（BS 重算）', dLvl: '价位', dRel: '相对现价', dN: '合约数',
     trk: '触发位跟踪（实际 vs 预测）', trkNote: n => `已评估 ${n} 行。碰到率持续高于预测平均值，才说明 GEX 价位有额外信息；样本少于 100 行时不要下结论。`, trkCols: ['分组', '行数', '实际碰到', '预测碰到', '实际收在外侧', '预测收在外侧'], trkAll: '全部', trkDl: '下载跟踪表 CSV',
     foot: '卡片只列碰到几率不低于 5%、或距离在预期波幅 2 倍以内的价位，每个方向至少保留最近的一个关键位。Call 墙为现价及上方 8% 内 call 伽马最大的行权价，Put 墙为现价及下方 8% 内 put 伽马最大的行权价；更大的墙已被突破且在 2 倍预期波幅内时，列为“已跌破 / 已升穿”的触发位。几率为随机游走基准（期权隐含波动率，按交易日折算，周末和假日不计），无方向预测力；“再次碰到”指从现价出发、收盘前再碰到该价位。杠杆 ETF 价只算 SPY / QQQ：盘后用其实际收盘价，其余时段按标的涨跌乘 3 推算，仅当日有效。符号按“做市商多 call、空 put”假设。不构成投资建议。',
-    gen: (g, tr) => `生成于 ${g}（${tr === 'manual' ? '手动更新' : '定时任务'}）`,
+    gen: (g, tr) => `生成于 ${g}（${tr === 'manual' ? '手动更新' : tr === 'live' ? '盘中自动更新' : '定时任务'}）`,
     // update / settings
-    needTok: '手动更新需要先在“设置”里填一个 GitHub 令牌（只需一次）。也可以点这里在 GitHub 上手动运行：',
+    visit: g => `已载入最新一份报告（生成于 ${g}）。报告每个交易日自动更新：盘中约每 15 分钟一次，收盘后再出一份盘后报告；页面开着时每 5 分钟自动检查一次新报告。`,
+    visitOwner: '报告维护者：在“设置”里填入 GitHub 令牌后，点“更新”会立即重新计算（修改自选股也需要令牌）。',
     openActions: '打开 Actions 页面', trig: '已提交，GitHub 正在排队…（不用再点，完成后页面会自动刷新）', running: s => `正在计算…（已 ${s} 秒，一般 1–3 分钟；关掉或刷新页面也没关系，回来会接着等）`,
     done: '更新完成', fail: u => `更新失败，原因见 GitHub：${u}`, trigErr: e => `提交失败：${e}`, timeout: '等了 10 分钟还没完成，请稍后刷新页面',
     setTitle: '手动更新的 GitHub 令牌', setHelp: () => `网页本身不能直接运行 GitHub 的任务，需要一个只授权给本仓库的令牌。令牌只保存在这台设备的浏览器里，不会上传。<br>做法：打开 <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a> → Repository access 选 “Only select repositories” 并选 <b>${REPO || '本仓库'}</b> → Permissions 里把 <b>Actions</b> 设为 Read and write、<b>Contents</b> 设为 Read-only → 生成后复制粘贴到下面。`,
@@ -335,7 +336,7 @@ const S = {
     udLbl: 'Up / down colours', ud: {us: 'Green up, red down (US)', cn: 'Red up, green down (China)'},
     title: 'GEX Brief', img: 'Image', imgTitle: 'Report image', imgTip: 'On a phone, long-press the image to save or share it; or use the buttons below.', imgSave: 'Save image', imgCopy: 'Copy', imgShare: 'Share', imgCopied: 'Copied', imgMaking: 'Generating image…', imgErr: e => `Could not generate the image: ${e}`, imgFoot: 'Not investment advice', tabName: {core: 'SPY / QQQ', watch: 'Watchlist', flow: 'Options flow'}, upd: 'Update', busy: s => `Updating ${s}`, set: 'Settings', lang: '中文', watchLbl: 'Watchlist', watchPh: 'e.g. NVDA, TSLA, AAPL (comma-separated, up to 12); press Update after editing',
     hist: 'Report history', latest: 'Latest',
-    modes: {pre: 'Pre-market', mid: 'Intraday', post: 'After-close'}, small: ' brief', today: "today's close", close: 'close',
+    modes: {pre: 'Pre-market', mid: 'Intraday', post: 'After-close', live: 'Intraday auto'}, small: ' brief', today: "today's close", close: 'close',
     wd: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
     headNeg: 'Both indices in negative gamma: downside moves can accelerate', headPos: 'Both indices in positive gamma: volatility dampened, range-bound', split: 'indices diverge',
     neg: 'Negative gamma', pos: 'Positive gamma', gapNone: 'zero gamma not within ±7%', gap: p => `${p} to zero gamma`, ma: (v, p) => `200-DMA $${v} (${p})`, em: p => `expected move ±${p}`, range: (l, h) => `day $${l}–${h}`,
@@ -390,8 +391,9 @@ const S = {
     detail: 'Details', dNet: 'Net gamma, all expiries (per 1% move)', d7: 'Expiring within 7 days', dNear: d => `Nearest expiry ${d}`, dZero: 'Zero gamma', dNeg: 'Largest negative-gamma strikes', dIV: 'Implied volatility (annualized)', dTo: 'to target close', dProf: 'Net gamma profile (BS)', dLvl: 'Level', dRel: 'vs spot', dN: 'contracts',
     trk: 'Trigger tracking (actual vs predicted)', trkNote: n => `${n} rows evaluated. Only a touch rate consistently above the predicted average would suggest GEX levels carry extra information; do not conclude anything below ~100 rows.`, trkCols: ['Group', 'Rows', 'Touched', 'Pred. touch', 'Closed beyond', 'Pred. beyond'], trkAll: 'All', trkDl: 'Download tracking CSV',
     foot: 'Cards list levels with touch probability ≥ 5% or within 2× the expected move, keeping at least the nearest level on each side. Call wall = strike with the largest call gamma at or up to 8% above spot; put wall = largest put gamma at or up to 8% below. A larger wall already broken within 2× the expected move is listed as a broken-wall trigger. Probabilities are a random-walk baseline (option implied volatility scaled by trading time; weekends and holidays excluded) with no directional skill; "touch again" means from the current price before the close. Leveraged-ETF prices are for SPY / QQQ only: actual close after the close, otherwise 3× the underlying move; valid for the day only. Sign convention assumes dealers are long calls and short puts. Not investment advice.',
-    gen: (g, tr) => `Generated ${g} (${tr === 'manual' ? 'manual update' : 'scheduled'})`,
-    needTok: 'Manual updates need a GitHub token in Settings (one-time). Or run it on GitHub yourself:',
+    gen: (g, tr) => `Generated ${g} (${tr === 'manual' ? 'manual update' : tr === 'live' ? 'intraday auto update' : 'scheduled'})`,
+    visit: g => `Loaded the latest report (generated ${g}). It updates automatically on trading days: about every 15 minutes during the session, plus an after-close report; an open page checks for a new report every 5 minutes.`,
+    visitOwner: 'Report owner: add a GitHub token in Settings and Update will recompute right away (changing the watchlist also needs the token).',
     openActions: 'Open Actions page', trig: 'Submitted; waiting for GitHub… (no need to click again; the page refreshes when done)', running: s => `Computing… (${s}s so far, usually 1–3 min; you can close or reload the page, it resumes)`,
     done: 'Update complete', fail: u => `Update failed; see GitHub: ${u}`, trigErr: e => `Could not submit: ${e}`, timeout: 'Still not done after 10 minutes; refresh later',
     setTitle: 'GitHub token for manual updates', setHelp: () => `A web page cannot start a GitHub job by itself; it needs a token scoped to this repository only. The token stays in this browser on this device and is never uploaded.<br>Steps: open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a> → Repository access: “Only select repositories”, pick <b>${REPO || 'this repo'}</b> → Permissions: <b>Actions</b> Read and write, <b>Contents</b> Read-only → generate, copy, paste below.`,
@@ -756,7 +758,12 @@ function setBusy(t0) {
 async function update() {
   const t = T();
   if (BUSY) return;
-  if (!tok()) { st(`${esc(t.needTok)} <a href="${actionsUrl()}" target="_blank" rel="noopener" style="color:var(--ac)">${t.openActions}</a>`); $('setPanel').classList.remove('hide'); return; }
+  if (!tok()) {
+    // 没有令牌（例如别人打开你分享的链接）：不弹令牌设置，只重新载入最新一份报告并说明更新方式
+    $('hist').value = ''; await load('', false);
+    st(`${esc(t.visit(REPORT ? REPORT.generated : '—'))}<br><span style="opacity:.75">${esc(t.visitOwner)}</span>`);
+    return;
+  }
   const t0 = Date.now();
   setBusy(t0); st(esc(t.trig));
   try {
@@ -861,6 +868,11 @@ $('tokSave').onclick = async () => {
 $('tokDel').onclick = () => { store.set('gex_token', null); $('tokSt').className = 'status'; $('tokSt').textContent = T().tokDeleted; };
 render();
 load('', false);
+// 页面开着时每 5 分钟检查一次有没有新报告（只在看“最新”、页面在前台、没有在更新或生成图片、没有在输入自选股时）
+setInterval(async () => {
+  if (document.hidden || BUSY || $('hist').value || !$('imgModal').classList.contains('hide') || document.activeElement === $('watchIn')) return;
+  try { const r = await loadJSON('data/latest.json', true); if (!REPORT || r.generated_utc !== REPORT.generated_utc) { const y = scrollY; await load('', true); scrollTo(0, y); } } catch (e) {}
+}, 300000);
 { const p = +(store.get('gex_pending') || 0); if (p && Date.now() - p < 600000 && tok()) { setBusy(p); poll(p); } else store.set('gex_pending', null); }
 </script>
 </body>

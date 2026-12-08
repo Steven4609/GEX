@@ -8,8 +8,14 @@
   5. 写 data/latest.json、data/reports/<时间>.json，更新 data/tracking.csv（盘后先回填当天到期的行）。
   6. 清理 30 天前的报告文件。
 
+定时任务分两种：
+  盘中自动更新：交易日开盘 10 分钟后到收盘前，约每 15 分钟一次（文件名以 -live.json 结尾，同一天只保留最新一份，
+               不写跟踪表，避免同一天重复记很多行把统计拉偏）。
+  盘后报告：最近一个交易日收盘 1 小时 45 分之后，每个交易日一份。
+
 用法：
-  python scripts/run.py --scheduled          定时任务：只在交易日 17:45 ET 之后、且今天还没出过盘后报告时运行
+  python scripts/run.py --scheduled          定时任务：盘中（开盘 10 分钟后到收盘前）做盘中自动更新；
+                                             收盘 1 小时 45 分之后、且这个交易日还没出过盘后报告时做盘后报告；其余时间跳过
   python scripts/run.py                      手动：立即按当前时间运行
   python scripts/run.py --tickers "NVDA,TSLA" 同时把自选股清单改成这些代码（写入 config/watchlist.txt）
 """
@@ -57,14 +63,33 @@ def post_done(session: str) -> bool:
     return False
 
 
+def last_report_time(day: str):
+    """这一天最近一份报告的生成时间（当天零点起的分钟数），没有则为 None。"""
+    best = None
+    for f in REPORTS.glob(day + "-*.json"):
+        m = re.match(r"\d{4}-\d{2}-\d{2}-(\d{2})(\d{2})-", f.name)
+        if m:
+            v = int(m.group(1)) * 60 + int(m.group(2))
+            best = v if best is None else max(best, v)
+    return best
+
+
 def decide(now: pd.Timestamp, scheduled: bool):
     import exchange_calendars as xc
 
     cal = xc.get_calendar("XNYS")
     d = now.normalize().tz_localize(None)
     out = {"et_now": now.strftime("%Y-%m-%d %H:%M")}
-    if scheduled:
-        # 定时任务：找最近一个已经收盘的交易日。收盘后 1 小时 45 分到 14 小时之间、且它的盘后报告还没生成时才做。
+    if scheduled and cal.is_session(d) and cal.session_open(d) + pd.Timedelta(minutes=10) <= now < cal.session_close(d):
+        # 定时任务 · 盘中自动更新（约每 15 分钟一次）。GitHub 偶尔会把几次延迟的定时任务挤在一起触发，
+        # 所以距离上一份报告不到 8 分钟就跳过。
+        close = cal.session_close(d).tz_convert(ET)
+        out.update(action="run", mode="mid", live=True, horizon=d.strftime("%Y-%m-%d"), session=d.strftime("%Y-%m-%d"))
+        last = last_report_time(d.strftime("%Y-%m-%d"))
+        if last is not None and 0 <= (now.hour * 60 + now.minute) - last < 8:
+            return {**out, "action": "skip", "reason": f"上一份报告刚在 {last // 60:02d}:{last % 60:02d} ET 生成"}
+    elif scheduled:
+        # 定时任务 · 盘后报告：找最近一个已经收盘的交易日。收盘后 1 小时 45 分到 14 小时之间、且它的盘后报告还没生成时才做。
         # GitHub 的定时任务常常延迟几个小时，甚至拖到第二天凌晨，这样延迟了也能补上当天的盘后报告。
         last = cal.date_to_session(d, direction="previous")
         if cal.session_close(last) > now:
@@ -585,7 +610,8 @@ def main():
     # tracking
     rows = track_read()
     filled = track_eval(rows, state, dec["session"]) if dec["mode"] == "post" else 0
-    new = track_new(state, res["results"])
+    # 盘中自动更新不写跟踪表（一天会跑二十多次，同一价位重复记录会把统计拉偏）；手动更新和盘后报告照常写
+    new = [] if dec.get("live") else track_new(state, res["results"])
     # 同一分钟重复运行：先去掉同一报告标签的旧行
     keys = {(r[0], r[1], r[2]) for r in new}
     rows = [r for r in rows if (r[0], r[1], r[2]) not in keys] + new
@@ -595,7 +621,7 @@ def main():
     report = {
         "generated": now.strftime("%Y-%m-%d %H:%M ET"),
         "generated_utc": pd.Timestamp.now(tz="UTC").strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "trigger": "scheduled" if args.scheduled else "manual",
+        "trigger": ("live" if dec.get("live") else "scheduled") if args.scheduled else "manual",
         "mode": dec["mode"], "session": dec["session"], "horizon": dec["horizon"], "close": dec["close"],
         "calNote": dec["cal_note"], "isOpex": res["isOpex"],
         "core": [a for a in res["results"] if a["t"] in ("SPY", "QQQ")],
@@ -607,7 +633,10 @@ def main():
         "tracking": {"filled": filled, "rows": len(rows), "summary": track_summary(rows)},
     }
     REPORTS.mkdir(parents=True, exist_ok=True)
-    name = f"{now:%Y-%m-%d-%H%M}-{dec['mode']}.json"
+    name = f"{now:%Y-%m-%d-%H%M}-{'live' if dec.get('live') else dec['mode']}.json"
+    if dec.get("live"):  # 盘中自动更新：同一天只保留最新一份，历史菜单不会被挤满
+        for f in REPORTS.glob(now.strftime("%Y-%m-%d") + "-*-live.json"):
+            f.unlink()
     (REPORTS / name).write_text(json.dumps(report, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     latest.write_text(json.dumps(report, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     cutoff = (now - timedelta(days=KEEP_DAYS)).strftime("%Y-%m-%d")
