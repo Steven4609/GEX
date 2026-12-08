@@ -206,7 +206,7 @@ def earn_yf(days, names):
 # ---------------------------------------------------------------- movers + headlines
 def pct(s):
     try:
-        return float(str(s).replace("%", "").replace("+", "").replace(",", ""))
+        return float(str(s).replace("%", "").replace("+", "").replace(",", "").replace("$", ""))
     except Exception:
         return None
 
