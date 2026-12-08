@@ -315,7 +315,7 @@ const S = {
     holiday: d => `${d} 休市`, early: (d, c) => `${d} ${c} 提前收市`, calNote: '未来 7 天：',
     econ: (n, a, c, p) => `${n}${a ? `：${a}` : ''}${a && c ? `（预期 ${c}${p ? '，前值 ' + p : ''}）` : !a && c ? `（预期 ${c}${p ? '，前值 ' + p : ''}）` : ''}`,
     earn: (t, w, eps, f, s) => `${t} ${w === 'pre' ? '盘前' : w === 'after' ? '盘后' : ''}公布财报${eps ? `：EPS ${eps}（预期 ${f || '—'}${s ? '，超预期 ' + s + '%' : ''}）` : f ? `（EPS 预期 ${f}）` : ''}`,
-    news: (t, c, a, k) => `${t} ${c != null ? (a != null ? '收盘 ' : '今日 ') + sp(c) + '%' : ''}${a != null ? '，' + ({pre: '盘前', night: '夜盘'}[k] || '盘后') + ' ' + sp(a) + '%' : ''}`, noHead: '（没找到 30 小时内的新闻标题）',
+    news: (t, c, a, k, cl) => `${t} ${c != null ? (a != null || cl ? '收盘 ' : '今日 ') + sp(c) + '%' : ''}${a != null ? '，' + ({pre: '盘前', night: '夜盘'}[k] || '盘后') + ' ' + sp(a) + '%' : ''}`, noHead: '（没找到 30 小时内的新闻标题）',
     evSrc: s => `事件来源：${s}。只收美国重要经济数据、联储讲话、大型科技股和自选股财报，以及涨跌超过 3% 的股票的最新标题（中文为机器翻译）；没有 AI 判断，政策类新闻不收。`,
     errors: '取数问题', recovered: '已用备用源', failed: '未能计算',
     detail: '详细数据', dNet: '净伽马，全到期日（每 1% 波动）', d7: '7 天内到期', dNear: d => `最近到期 ${d}`, dZero: '零伽马位', dNeg: '最大负伽马行', dIV: '隐含波动率（年化）', dTo: '到目标收盘', dProf: '净伽马曲线（BS 重算）', dLvl: '价位', dRel: '相对现价', dN: '合约数',
@@ -385,7 +385,7 @@ const S = {
     holiday: d => `${d} market closed`, early: (d, c) => `${d} early close ${c}`, calNote: 'Next 7 days: ',
     econ: (n, a, c, p) => `${n}${a ? `: ${a}` : ''}${c ? ` (cons. ${c}${p ? ', prev. ' + p : ''})` : ''}`,
     earn: (t, w, eps, f, s) => `${t} earnings${w === 'pre' ? ' before the open' : w === 'after' ? ' after the close' : ''}${eps ? `: EPS ${eps} (est. ${f || '—'}${s ? ', surprise ' + s + '%' : ''})` : f ? ` (EPS est. ${f})` : ''}`,
-    news: (t, c, a, k) => `${t} ${c != null ? sp(c) + (a != null ? '% at the close' : '% today') : ''}${a != null ? ', ' + sp(a) + '% ' + ({pre: 'pre-market', night: 'overnight'}[k] || 'after hours') : ''}`, noHead: '(no headline in the last 30 hours)',
+    news: (t, c, a, k, cl) => `${t} ${c != null ? sp(c) + (a != null || cl ? '% at the close' : '% today') : ''}${a != null ? ', ' + sp(a) + '% ' + ({pre: 'pre-market', night: 'overnight'}[k] || 'after hours') : ''}`, noHead: '(no headline in the last 30 hours)',
     evSrc: s => `Event sources: ${s}. Only major US data, Fed speakers, mega-cap and watchlist earnings, and the latest headline for stocks moving more than 3%; no AI filtering, policy news not covered.`,
     errors: 'Data issues', recovered: 'backup source used', failed: 'not computed',
     detail: 'Details', dNet: 'Net gamma, all expiries (per 1% move)', d7: 'Expiring within 7 days', dNear: d => `Nearest expiry ${d}`, dZero: 'Zero gamma', dNeg: 'Largest negative-gamma strikes', dIV: 'Implied volatility (annualized)', dTo: 'to target close', dProf: 'Net gamma profile (BS)', dLvl: 'Level', dRel: 'vs spot', dN: 'contracts',
@@ -507,7 +507,7 @@ function eventsList(r) {
     const when = e.date ? md(e.date) + (e.time ? ' ' + e.time : '') : '';
     if (e.kind === 'econ' || e.kind === 'fed') out.push(`${esc(when)}${LANG === 'zh' ? '：' : ': '}${esc(t.econ(econName(e.name), e.actual, e.consensus, e.previous))}`);
     else if (e.kind === 'earn') out.push(`${esc(md(e.date))}${LANG === 'zh' ? '：' : ': '}${esc(t.earn(e.t, e.when, e.eps, e.epsForecast, e.surprise))}`);
-    else if (e.kind === 'news') out.push(`${esc(t.news(e.t, e.chg, e.ah, e.ext))}${LANG === 'zh' ? '：' : ': '}${e.headline ? `<a href="${esc(e.headline.link)}" target="_blank" rel="noopener">${esc(LANG === 'zh' && e.headline.title_zh ? e.headline.title_zh : e.headline.title)}</a> <span style="color:var(--mu)">(${esc(e.headline.src)}, ${esc(e.headline.pub)} ET)</span>` : esc(t.noHead)}`);
+    else if (e.kind === 'news') out.push(`${esc(t.news(e.t, e.chg, e.ah, e.ext, e.closed))}${LANG === 'zh' ? '：' : ': '}${e.headline ? `<a href="${esc(e.headline.link)}" target="_blank" rel="noopener">${esc(LANG === 'zh' && e.headline.title_zh ? e.headline.title_zh : e.headline.title)}</a> <span style="color:var(--mu)">(${esc(e.headline.src)}, ${esc(e.headline.pub)} ET)</span>` : esc(t.noHead)}`);
   }
   const cn = (r.calNote || []).map(c => c.kind === 'holiday' ? t.holiday(md(c.date)) : t.early(md(c.date), c.close));
   if (cn.length) out.push(esc(t.calNote + cn.join(LANG === 'zh' ? '、' : ', ')));

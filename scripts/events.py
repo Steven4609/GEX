@@ -220,57 +220,62 @@ def ext_kind(ts):
     return "pre" if 4 <= h < 9.5 else "post" if 16 <= h < 20 else "night" if (h >= 20 or h < 4) else "post"
 
 
-def official_close(t):
-    """Yahoo Finance 的官方收盘价和上一个收盘价（来自收盘竞价，与券商、Yahoo 网页一致）；取不到时返回 None。"""
-    try:
-        import yfinance as yf
+def nasdaq_move(t):
+    """Nasdaq 行情（备用源，也是夜盘价格的唯一来源）。正常交易时段只有 primaryData（当天涨跌）；
+    盘前、盘后、夜盘时 primaryData 是延长时段最新价，secondaryData 是常规时段收盘。
+    注意 secondaryData 的 “Closed at …” 价格是 Nasdaq 交易所自己的最后一笔成交，不是官方收盘价，会差零点几个百分点。"""
+    j = get_json(f"https://api.nasdaq.com/api/quote/{t}/info?assetclass=stocks", headers=NASDAQ_H)
+    d = j.get("data") or {}
+    p, s = d.get("primaryData") or {}, d.get("secondaryData") or {}
+    if s and s.get("percentageChange"):
+        return {"chg": pct(s.get("percentageChange")), "ah": pct(p.get("percentageChange")), "ext": ext_kind(p.get("lastTradeTimestamp")),
+                "extPrice": pct(p.get("lastSalePrice")), "closed": True}
+    return {"chg": pct(p.get("percentageChange")), "ah": None, "ext": None, "closed": False}
 
-        fi = yf.Ticker(t).fast_info
-        close, prev = fi.get("lastPrice"), fi.get("regularMarketPreviousClose") or fi.get("previousClose")
-        return (float(close), float(prev)) if close and prev else None
-    except Exception as e:
-        log(f"  Yahoo close {t}: {e}")
-        return None
+
+def yahoo_move(t):
+    """Yahoo Finance（主数据源）：盘中是实时价（Nasdaq Real Time Price），收盘后是官方收盘价（收盘竞价）；
+    盘前（4:00–9:30）、盘后（16:00–20:00）有延长时段价格。Yahoo 的接口没有夜盘（20:00–次日 4:00）价格，
+    夜盘时用 Nasdaq 的夜盘价相对官方收盘价计算。"""
+    import yfinance as yf
+
+    i = yf.Ticker(t).info
+    close, chg, state = i.get("regularMarketPrice"), i.get("regularMarketChangePercent"), i.get("marketState") or ""
+    if close is None or chg is None:
+        raise RuntimeError("Yahoo 没有返回价格")
+    out = {"chg": float(chg), "ah": None, "ext": None, "closed": state != "REGULAR"}
+    if state == "REGULAR":
+        return out
+    if state == "PRE" and i.get("preMarketChangePercent") is not None:
+        return {**out, "ah": float(i["preMarketChangePercent"]), "ext": "pre"}
+    if state == "POST" and i.get("postMarketChangePercent") is not None:
+        return {**out, "ah": float(i["postMarketChangePercent"]), "ext": "post"}
+    # 夜盘或休市：先试 Nasdaq 的夜盘价，没有夜盘成交时退回 Yahoo 盘后（20:00 收）的价格
+    try:
+        n = nasdaq_move(t)
+        if n.get("ext") == "night" and n.get("extPrice"):
+            return {**out, "ah": (n["extPrice"] / float(close) - 1) * 100, "ext": "night"}
+    except Exception:
+        pass
+    pt, rt = i.get("postMarketTime") or 0, i.get("regularMarketTime") or 0
+    if i.get("postMarketChangePercent") is not None and pt > rt and state != "PREPRE":
+        return {**out, "ah": float(i["postMarketChangePercent"]), "ext": "post"}
+    return out
 
 
 def moves(names):
-    """Day % change and after-hours % change per ticker."""
+    """各股票的当天（或上一交易日收盘）涨跌和延长时段涨跌：Yahoo 为主，Yahoo 取不到时用 Nasdaq。"""
     out = {}
     for t in names:
         try:
-            j = get_json(f"https://api.nasdaq.com/api/quote/{t}/info?assetclass=stocks", headers=NASDAQ_H)
-            d = j.get("data") or {}
-            p, s = d.get("primaryData") or {}, d.get("secondaryData") or {}
-            # Nasdaq 的规则：正常交易时段只有 primaryData（当天涨跌）；盘前、盘后、夜盘时 primaryData 是延长时段的最新价
-            # （涨跌相对上一个收盘价），secondaryData 才是常规时段收盘（时间写着 “Closed at …”）。
-            # 注意：secondaryData 里的 “Closed at …” 价格是 Nasdaq 交易所自己的最后一笔成交，不是官方收盘价
-            # （官方收盘价来自收盘竞价，两者常差零点几个百分点），所以收盘后改用 Yahoo 的官方收盘价重算涨跌。
-            if s and s.get("percentageChange"):
-                chg, ah = pct(s.get("percentageChange")), pct(p.get("percentageChange"))
-                off = official_close(t)
-                if off:
-                    close, prev = off
-                    chg = (close / prev - 1) * 100
-                    xp = pct(p.get("lastSalePrice"))
-                    ah = (xp / close - 1) * 100 if xp else ah
-                out[t] = {"chg": chg, "ah": ah, "ext": ext_kind(p.get("lastTradeTimestamp"))}
-            else:
-                out[t] = {"chg": pct(p.get("percentageChange")), "ah": None, "ext": None}
-            time.sleep(0.15)
+            out[t] = yahoo_move(t)
         except Exception as e:
-            log(f"  Nasdaq quote {t}: {e}")
-    missing = [t for t in names if t not in out]
-    if missing:
-        try:
-            import yfinance as yf
-
-            for t in missing:
-                fi = yf.Ticker(t).fast_info
-                lp, pc = fi.get("lastPrice"), fi.get("previousClose")
-                if lp and pc:
-                    out[t] = {"chg": (lp / pc - 1) * 100, "ah": None}
-        except Exception as e:
-            log(f"  yfinance quotes: {e}")
+            log(f"  Yahoo quote {t}: {e}；改用 Nasdaq")
+            try:
+                out[t] = nasdaq_move(t)
+            except Exception as e2:
+                log(f"  Nasdaq quote {t}: {e2}")
+        time.sleep(0.1)
     return out
 
 
@@ -544,8 +549,8 @@ def collect(now, mode, session, horizon, watch):
     for t, m in big[:2]:
         h = headline(t, since)
         news.append({"kind": "news", "t": t, "chg": None if m.get("chg") is None else round(m["chg"], 2),
-                     "ah": None if m.get("ah") is None else round(m["ah"], 2), "ext": m.get("ext"), **({"headline": h} if h else {})})
-    sources["news"] = "Nasdaq quotes + Yahoo Finance RSS"
+                     "ah": None if m.get("ah") is None else round(m["ah"], 2), "ext": m.get("ext"), "closed": m.get("closed"), **({"headline": h} if h else {})})
+    sources["news"] = "Yahoo Finance quotes (Nasdaq backup) + Yahoo Finance RSS"
     translate_titles([n["headline"] for n in news if n.get("headline")])
     for e in pick:
         e.pop("tier", None)
