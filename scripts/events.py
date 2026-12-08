@@ -211,6 +211,15 @@ def pct(s):
         return None
 
 
+def ext_kind(ts):
+    """延长时段的类型：pre 盘前（4:00–9:30）、post 盘后（16:00–20:00）、night 夜盘（20:00 至次日 4:00）。"""
+    m = re.search(r"(\d{1,2}):(\d{2})\s*(AM|PM)", str(ts or ""))
+    if not m:
+        return "post"
+    h = int(m.group(1)) % 12 + (12 if m.group(3) == "PM" else 0) + int(m.group(2)) / 60
+    return "pre" if 4 <= h < 9.5 else "post" if 16 <= h < 20 else "night" if (h >= 20 or h < 4) else "post"
+
+
 def moves(names):
     """Day % change and after-hours % change per ticker."""
     out = {}
@@ -219,7 +228,14 @@ def moves(names):
             j = get_json(f"https://api.nasdaq.com/api/quote/{t}/info?assetclass=stocks", headers=NASDAQ_H)
             d = j.get("data") or {}
             p, s = d.get("primaryData") or {}, d.get("secondaryData") or {}
-            out[t] = {"chg": pct(p.get("percentageChange")), "ah": pct(s.get("percentageChange")) if s else None}
+            # Nasdaq 的规则：正常交易时段只有 primaryData（当天涨跌）；盘前、盘后、夜盘时 primaryData 是延长时段的最新价
+            # （涨跌相对上一个收盘价），secondaryData 才是常规时段收盘（时间写着 “Closed at …”）。
+            if s and s.get("percentageChange"):
+                reg, ext = s, p
+            else:
+                reg, ext = p, None
+            out[t] = {"chg": pct(reg.get("percentageChange")), "ah": pct(ext.get("percentageChange")) if ext else None,
+                      "ext": ext_kind(ext.get("lastTradeTimestamp")) if ext else None}
             time.sleep(0.15)
         except Exception as e:
             log(f"  Nasdaq quote {t}: {e}")
@@ -508,7 +524,7 @@ def collect(now, mode, session, horizon, watch):
     for t, m in big[:2]:
         h = headline(t, since)
         news.append({"kind": "news", "t": t, "chg": None if m.get("chg") is None else round(m["chg"], 2),
-                     "ah": None if m.get("ah") is None else round(m["ah"], 2), **({"headline": h} if h else {})})
+                     "ah": None if m.get("ah") is None else round(m["ah"], 2), "ext": m.get("ext"), **({"headline": h} if h else {})})
     sources["news"] = "Nasdaq quotes + Yahoo Finance RSS"
     translate_titles([n["headline"] for n in news if n.get("headline")])
     for e in pick:

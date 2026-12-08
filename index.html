@@ -280,7 +280,7 @@ const S = {
     hitPlain: (up, x, d) => `今日已${up ? '升穿' : '跌破'}过（日${up ? '高' : '低'} $${x}），现价在其${up ? '下' : '上'} $${d}`,
     omit: '未列入：', omitItem: (k, w, p, t) => `${k} ${w}（${p}，碰到 ${t}%）`, seeDetail: '，见详细数据',
     ctxVs: l => `较 ${l}：`, inRange: (p, lo, hi) => `，位于日内区间 ${p}% 处，离日低 ${lo}、离日高 ${hi}`,
-    newsSec: '自选股要闻（近 3 天）', newsNone: '近 3 天主要财经媒体没有相关报道', newsPending: '下次更新时会抓取自选股新闻', dayMv: c => `今日 ${sp(c)}%`, ahMv: c => `盘后 ${sp(c)}%`,
+    newsSec: '自选股要闻（近 3 天）', newsNone: '近 3 天主要财经媒体没有相关报道', newsPending: '下次更新时会抓取自选股新闻', dayMv: c => `今日 ${sp(c)}%`, ahMv: (c, k) => `${{pre: '盘前', night: '夜盘'}[k] || '盘后'} ${sp(c)}%`,
     nextEarn: d => `下次财报 ${d}`, lastEarn: (d, e, c, x) => `上次财报 ${d}：EPS ${e}（预期 ${c}${x != null && x !== '' ? '，' + (+x >= 0 ? '超预期 ' : '低于预期 ') + Math.abs(+x) + '%' : ''}）`,
     tagN: {earnings: '业绩', analyst: '评级', deal: '并购/合作', legal: '监管/诉讼', people: '人事', policy: '政策', capital: '股本/回购', product: '产品'},
     newsSrc: '标题来自 CNBC、Bloomberg、Reuters、WSJ、MarketWatch、Barron’s、FT、Yahoo Finance 等（经 Google News 和 Yahoo Finance RSS），只取标题和链接，原文请点开阅读。中文标题为机器翻译（Google 翻译），下方灰字是英文原标题。标签按标题关键词自动标注，有标签的优先列出，不代表重要性判断。',
@@ -315,7 +315,7 @@ const S = {
     holiday: d => `${d} 休市`, early: (d, c) => `${d} ${c} 提前收市`, calNote: '未来 7 天：',
     econ: (n, a, c, p) => `${n}${a ? `：${a}` : ''}${a && c ? `（预期 ${c}${p ? '，前值 ' + p : ''}）` : !a && c ? `（预期 ${c}${p ? '，前值 ' + p : ''}）` : ''}`,
     earn: (t, w, eps, f, s) => `${t} ${w === 'pre' ? '盘前' : w === 'after' ? '盘后' : ''}公布财报${eps ? `：EPS ${eps}（预期 ${f || '—'}${s ? '，超预期 ' + s + '%' : ''}）` : f ? `（EPS 预期 ${f}）` : ''}`,
-    news: (t, c, a) => `${t} ${c != null ? '今日 ' + sp(c) + '%' : ''}${a != null ? '，盘后 ' + sp(a) + '%' : ''}`, noHead: '（没找到 30 小时内的新闻标题）',
+    news: (t, c, a, k) => `${t} ${c != null ? (a != null ? '收盘 ' : '今日 ') + sp(c) + '%' : ''}${a != null ? '，' + ({pre: '盘前', night: '夜盘'}[k] || '盘后') + ' ' + sp(a) + '%' : ''}`, noHead: '（没找到 30 小时内的新闻标题）',
     evSrc: s => `事件来源：${s}。只收美国重要经济数据、联储讲话、大型科技股和自选股财报，以及涨跌超过 3% 的股票的最新标题（中文为机器翻译）；没有 AI 判断，政策类新闻不收。`,
     errors: '取数问题', recovered: '已用备用源', failed: '未能计算',
     detail: '详细数据', dNet: '净伽马，全到期日（每 1% 波动）', d7: '7 天内到期', dNear: d => `最近到期 ${d}`, dZero: '零伽马位', dNeg: '最大负伽马行', dIV: '隐含波动率（年化）', dTo: '到目标收盘', dProf: '净伽马曲线（BS 重算）', dLvl: '价位', dRel: '相对现价', dN: '合约数',
@@ -350,7 +350,7 @@ const S = {
     hitPlain: (up, x, d) => `Already ${up ? 'crossed above' : 'broke below'} today (day ${up ? 'high' : 'low'} $${x}); now $${d} ${up ? 'below' : 'above'} it`,
     omit: 'Not shown: ', omitItem: (k, w, p, t) => `${k} ${w} (${p}, touch ${t}%)`, seeDetail: '; see details',
     ctxVs: l => `vs ${l}: `, inRange: (p, lo, hi) => `, at ${p}% of today's range, ${lo} from the low, ${hi} from the high`,
-    newsSec: 'Watchlist news (last 3 days)', newsNone: 'No coverage from major financial outlets in the last 3 days', newsPending: 'News will be fetched on the next update', dayMv: c => `${sp(c)}% today`, ahMv: c => `${sp(c)}% after hours`,
+    newsSec: 'Watchlist news (last 3 days)', newsNone: 'No coverage from major financial outlets in the last 3 days', newsPending: 'News will be fetched on the next update', dayMv: c => `${sp(c)}% today`, ahMv: (c, k) => `${sp(c)}% ${{pre: 'pre-market', night: 'overnight'}[k] || 'after hours'}`,
     nextEarn: d => `Next earnings ${d}`, lastEarn: (d, e, c, x) => `Last earnings ${d}: EPS ${e} (est. ${c}${x != null && x !== '' ? ', ' + (+x >= 0 ? 'beat by ' : 'missed by ') + Math.abs(+x) + '%' : ''})`,
     tagN: {earnings: 'Earnings', analyst: 'Analyst', deal: 'Deal', legal: 'Legal/Reg', people: 'People', policy: 'Policy', capital: 'Capital', product: 'Product'},
     newsSrc: 'Headlines from CNBC, Bloomberg, Reuters, WSJ, MarketWatch, Barron’s, FT, Yahoo Finance and others (via Google News and Yahoo Finance RSS); titles and links only, open to read. Tags come from title keywords and tagged items are listed first; they are not a judgement of importance.',
@@ -385,7 +385,7 @@ const S = {
     holiday: d => `${d} market closed`, early: (d, c) => `${d} early close ${c}`, calNote: 'Next 7 days: ',
     econ: (n, a, c, p) => `${n}${a ? `: ${a}` : ''}${c ? ` (cons. ${c}${p ? ', prev. ' + p : ''})` : ''}`,
     earn: (t, w, eps, f, s) => `${t} earnings${w === 'pre' ? ' before the open' : w === 'after' ? ' after the close' : ''}${eps ? `: EPS ${eps} (est. ${f || '—'}${s ? ', surprise ' + s + '%' : ''})` : f ? ` (EPS est. ${f})` : ''}`,
-    news: (t, c, a) => `${t} ${c != null ? sp(c) + '% today' : ''}${a != null ? ', ' + sp(a) + '% after hours' : ''}`, noHead: '(no headline in the last 30 hours)',
+    news: (t, c, a, k) => `${t} ${c != null ? sp(c) + (a != null ? '% at the close' : '% today') : ''}${a != null ? ', ' + sp(a) + '% ' + ({pre: 'pre-market', night: 'overnight'}[k] || 'after hours') : ''}`, noHead: '(no headline in the last 30 hours)',
     evSrc: s => `Event sources: ${s}. Only major US data, Fed speakers, mega-cap and watchlist earnings, and the latest headline for stocks moving more than 3%; no AI filtering, policy news not covered.`,
     errors: 'Data issues', recovered: 'backup source used', failed: 'not computed',
     detail: 'Details', dNet: 'Net gamma, all expiries (per 1% move)', d7: 'Expiring within 7 days', dNear: d => `Nearest expiry ${d}`, dZero: 'Zero gamma', dNeg: 'Largest negative-gamma strikes', dIV: 'Implied volatility (annualized)', dTo: 'to target close', dProf: 'Net gamma profile (BS)', dLvl: 'Level', dRel: 'vs spot', dN: 'contracts',
@@ -507,7 +507,7 @@ function eventsList(r) {
     const when = e.date ? md(e.date) + (e.time ? ' ' + e.time : '') : '';
     if (e.kind === 'econ' || e.kind === 'fed') out.push(`${esc(when)}${LANG === 'zh' ? '：' : ': '}${esc(t.econ(econName(e.name), e.actual, e.consensus, e.previous))}`);
     else if (e.kind === 'earn') out.push(`${esc(md(e.date))}${LANG === 'zh' ? '：' : ': '}${esc(t.earn(e.t, e.when, e.eps, e.epsForecast, e.surprise))}`);
-    else if (e.kind === 'news') out.push(`${esc(t.news(e.t, e.chg, e.ah))}${LANG === 'zh' ? '：' : ': '}${e.headline ? `<a href="${esc(e.headline.link)}" target="_blank" rel="noopener">${esc(LANG === 'zh' && e.headline.title_zh ? e.headline.title_zh : e.headline.title)}</a> <span style="color:var(--mu)">(${esc(e.headline.src)}, ${esc(e.headline.pub)} ET)</span>` : esc(t.noHead)}`);
+    else if (e.kind === 'news') out.push(`${esc(t.news(e.t, e.chg, e.ah, e.ext))}${LANG === 'zh' ? '：' : ': '}${e.headline ? `<a href="${esc(e.headline.link)}" target="_blank" rel="noopener">${esc(LANG === 'zh' && e.headline.title_zh ? e.headline.title_zh : e.headline.title)}</a> <span style="color:var(--mu)">(${esc(e.headline.src)}, ${esc(e.headline.pub)} ET)</span>` : esc(t.noHead)}`);
   }
   const cn = (r.calNote || []).map(c => c.kind === 'holiday' ? t.holiday(md(c.date)) : t.early(md(c.date), c.close));
   if (cn.length) out.push(esc(t.calNote + cn.join(LANG === 'zh' ? '、' : ', ')));
@@ -546,8 +546,8 @@ function newsHtml(r) {
   h += '<div class="grid">';
   for (const a of list) {
     const n = wn[a.t]; if (!n) continue;
-    const mv = {chg: a.chg, ah: (n.move || {}).ah}; // 当日涨跌用卡片同一来源，避免两处数字不一致
-    const meta = [mv.chg != null ? `<span style="color:var(--${mv.chg >= 0 ? 'up' : 'dn'});font-weight:600">${esc(t.dayMv(mv.chg))}</span>` : '', mv.ah != null ? `<span style="color:var(--${mv.ah >= 0 ? 'up' : 'dn'})">${esc(t.ahMv(mv.ah))}</span>` : ''].filter(Boolean).join(' · ');
+    const mv = {chg: a.chg, ah: (n.move || {}).ah, ext: (n.move || {}).ext}; // 当日涨跌用卡片同一来源，避免两处数字不一致
+    const meta = [mv.chg != null ? `<span style="color:var(--${mv.chg >= 0 ? 'up' : 'dn'});font-weight:600">${esc(t.dayMv(mv.chg))}</span>` : '', mv.ah != null ? `<span style="color:var(--${mv.ah >= 0 ? 'up' : 'dn'})">${esc(t.ahMv(mv.ah, mv.ext))}</span>` : ''].filter(Boolean).join(' · ');
     const earn = [n.nextEarn ? esc(t.nextEarn(md(n.nextEarn))) : '', n.lastEarn && n.lastEarn.eps != null ? esc(t.lastEarn(n.lastEarn.date, n.lastEarn.eps, n.lastEarn.cons, n.lastEarn.surprise)) : ''].filter(Boolean).join('<br>');
     h += `<div class="c glass news"><div class="top"><div><span class="px" style="font-size:19px">${esc(a.t)}</span>${n.name ? `<span class="nm">${esc(n.name)}</span>` : ''}</div><div class="mv">${meta}</div></div>`;
     if (earn) h += `<div class="sub">${earn}</div>`;
