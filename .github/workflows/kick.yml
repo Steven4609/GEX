@@ -1,0 +1,45 @@
+# 接力定时：GitHub 自带的定时任务经常延迟几个小时甚至整段不触发，所以每次 “GEX update” 结束时，
+# 都会用 scripts/next_kick.py 算出下一次更新时间，再启动本任务：本任务等到那个时间，启动 “GEX update”（auto=yes）。
+# 一次最多等 5.5 小时（GitHub 单个任务最长 6 小时）；更远的（例如夜里等到第二天开盘、周末）先等 5.5 小时，再把自己重新启动一次接着等。
+# 同一时间只保留最新的一个接力（新的会取消旧的），所以不管谁触发了更新，都只有一条接力链。
+# 接力断了（例如 GitHub 故障）时，任何一次更新（网页上点“更新”、GitHub 自带的定时任务）都会把它重新接上。
+name: GEX relay
+
+on:
+  workflow_dispatch:
+    inputs:
+      at:
+        description: "下一次更新的时间（Unix 秒）"
+        required: true
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: gex-kick
+  cancel-in-progress: true
+
+jobs:
+  wait:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    steps:
+      - name: Wait, then start the next update
+        env:
+          AT: ${{ inputs.at }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          now=$(date +%s)
+          wait=$((AT - now))
+          echo "下一次更新：$(TZ=America/New_York date -d @$AT '+%Y-%m-%d %H:%M') ET（还要等 $((wait / 60)) 分钟）"
+          if [ $wait -gt 19800 ]; then
+            sleep 19800
+            gh workflow run kick.yml -R "$REPO" -f at="$AT"
+            echo "已等 5.5 小时，重新启动接力继续等"
+            exit 0
+          fi
+          if [ $wait -gt 0 ]; then sleep $wait; fi
+          gh workflow run update.yml -R "$REPO" -f auto=yes
+          echo "已启动 GEX update"
