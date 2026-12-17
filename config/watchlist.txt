@@ -4,4 +4,3 @@ AMD
 MU
 SPCX
 SNDK
-AKAM
