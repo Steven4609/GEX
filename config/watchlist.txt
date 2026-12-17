@@ -3,3 +3,4 @@ AVGO
 AMD
 MU
 SPCX
+SNDK
