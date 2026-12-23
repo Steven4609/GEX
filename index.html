@@ -319,8 +319,16 @@ const S = {
     evSrc: s => `事件来源：${s}。只收美国重要经济数据、联储讲话、大型科技股和自选股财报，以及涨跌超过 3% 的股票的最新标题（中文为机器翻译）；没有 AI 判断，政策类新闻不收。`,
     errors: '取数问题', recovered: '已用备用源', failed: '未能计算',
     detail: '详细数据', dNet: '净伽马，全到期日（每 1% 波动）', d7: '7 天内到期', dNear: d => `最近到期 ${d}`, dZero: '零伽马位', dNeg: '最大负伽马行', dIV: '隐含波动率（年化）', dTo: '到目标收盘', dProf: '净伽马曲线（BS 重算）', dLvl: '价位', dRel: '相对现价', dN: '合约数',
-    trk: '触发位跟踪（实际 vs 预测）', trkNote: n => `已评估 ${n} 行。碰到率持续高于预测平均值，才说明 GEX 价位有额外信息；样本少于 100 行时不要下结论。`, trkCols: ['分组', '行数', '实际碰到', '预测碰到', '实际收在外侧', '预测收在外侧'], trkAll: '全部', trkDl: '下载跟踪表 CSV',
-    foot: '卡片只列碰到几率不低于 5%、或距离在预期波幅 2 倍以内的价位，每个方向至少保留最近的一个关键位。Call 墙为现价及上方 8% 内 call 伽马最大的行权价，Put 墙为现价及下方 8% 内 put 伽马最大的行权价；更大的墙已被突破且在 2 倍预期波幅内时，列为“已跌破 / 已升穿”的触发位。几率为随机游走基准（期权隐含波动率，按交易日折算，周末和假日不计），无方向预测力；“再次碰到”指从现价出发、收盘前再碰到该价位。杠杆 ETF 价只算 SPY / QQQ：盘后用其实际收盘价，其余时段按标的涨跌乘 3 推算，仅当日有效。符号按“做市商多 call、空 put”假设。不构成投资建议。',
+    trk: '触发位跟踪（实际 vs 预测）', trkNote: n => `已评估 ${n} 行。碰到率持续高于预测平均值，才说明 GEX 价位有额外信息；样本少于 100 行时不要下结论。`, trkCols: ['分组', '行数', '实际碰到', '原始预测', '校准后', '实际收在外侧', '原始预测', '校准后'],
+    calNote: (n, d) => `卡片上的几率已校准：用跟踪表 ${n} 行、${d} 个评估日的实际结果修正随机游走几率，每次更新重新拟合。表中“校准后”是用当前参数换算全部历史行，属于样本内结果，会显得偏好；真正的检验要看今后新增的行。`,
+    calNone: (n, d) => `几率暂未校准：已评估 ${n} 行、${d} 个评估日，满 100 行且 10 个评估日后自动开始校准。`,
+    sig: '方向信号跟踪（试验）', sigCols: ['信号', '表态次数', '猜对方向', '看涨时次日平均', '看跌时次日平均'],
+    sigNames: {s_zero: '价格在零伽马位上 / 下', s_flow: 'call / put 成交金额偏向', s_new: '大额新仓的买卖方向', s_skew: '隐含波动率偏斜（相对自身中位数）'},
+    sigBase: p => `对照：一直看涨的命中率 ${p}（= 次日上涨的比例）`,
+    sigReg: (a, na, b, nb) => `伽马环境：正伽马次日相对波幅 ${a}（${na} 次），负伽马 ${b}（${nb} 次）。1 = 该标的平常的波动；负伽马明显大于正伽马，才支持“负伽马波动更大”。`,
+    sigNote: (n, d) => `每个交易日的盘后报告为每只标的记录一次，下一交易日收盘后回填。已回填 ${n} 次、${d} 个交易日。同一天各标的高度相关，4 个信号一起比还有“碰巧”的成分，几个月、几百次以上且一直明显高于对照组才值得参考；只是统计检验，不构成投资建议。`,
+    sigDl: '下载信号记录 CSV', sigCnt: (x, n) => `${x}（${n} 次）`, trkAll: '全部', trkDl: '下载跟踪表 CSV',
+    foot: '卡片只列碰到几率不低于 5%、或距离在预期波幅 2 倍以内的价位，每个方向至少保留最近的一个关键位。Call 墙为现价及上方 8% 内 call 伽马最大的行权价，Put 墙为现价及下方 8% 内 put 伽马最大的行权价；更大的墙已被突破且在 2 倍预期波幅内时，列为“已跌破 / 已升穿”的触发位。几率为随机游走基准（期权隐含波动率，按交易日折算，周末和假日不计），再按跟踪表的实际结果校准（已评估不足 100 行或 10 个评估日时不校准），无方向预测力；“再次碰到”指从现价出发、收盘前再碰到该价位。杠杆 ETF 价只算 SPY / QQQ：盘后用其实际收盘价，其余时段按标的涨跌乘 3 推算，仅当日有效。符号按“做市商多 call、空 put”假设。不构成投资建议。',
     gen: (g, tr) => `生成于 ${g}（${tr === 'manual' ? '手动更新' : tr === 'live' ? '盘中自动更新' : '定时任务'}）`,
     // update / settings
     visit: g => `已载入最新一份报告（生成于 ${g}）。报告每个交易日自动更新：盘中约每 15 分钟一次，收盘后再出一份盘后报告；页面开着时每 5 分钟自动检查一次新报告。`,
@@ -389,8 +397,16 @@ const S = {
     evSrc: s => `Event sources: ${s}. Only major US data, Fed speakers, mega-cap and watchlist earnings, and the latest headline for stocks moving more than 3%; no AI filtering, policy news not covered.`,
     errors: 'Data issues', recovered: 'backup source used', failed: 'not computed',
     detail: 'Details', dNet: 'Net gamma, all expiries (per 1% move)', d7: 'Expiring within 7 days', dNear: d => `Nearest expiry ${d}`, dZero: 'Zero gamma', dNeg: 'Largest negative-gamma strikes', dIV: 'Implied volatility (annualized)', dTo: 'to target close', dProf: 'Net gamma profile (BS)', dLvl: 'Level', dRel: 'vs spot', dN: 'contracts',
-    trk: 'Trigger tracking (actual vs predicted)', trkNote: n => `${n} rows evaluated. Only a touch rate consistently above the predicted average would suggest GEX levels carry extra information; do not conclude anything below ~100 rows.`, trkCols: ['Group', 'Rows', 'Touched', 'Pred. touch', 'Closed beyond', 'Pred. beyond'], trkAll: 'All', trkDl: 'Download tracking CSV',
-    foot: 'Cards list levels with touch probability ≥ 5% or within 2× the expected move, keeping at least the nearest level on each side. Call wall = strike with the largest call gamma at or up to 8% above spot; put wall = largest put gamma at or up to 8% below. A larger wall already broken within 2× the expected move is listed as a broken-wall trigger. Probabilities are a random-walk baseline (option implied volatility scaled by trading time; weekends and holidays excluded) with no directional skill; "touch again" means from the current price before the close. Leveraged-ETF prices are for SPY / QQQ only: actual close after the close, otherwise 3× the underlying move; valid for the day only. Sign convention assumes dealers are long calls and short puts. Not investment advice.',
+    trk: 'Trigger tracking (actual vs predicted)', trkNote: n => `${n} rows evaluated. Only a touch rate consistently above the predicted average would suggest GEX levels carry extra information; do not conclude anything below ~100 rows.`, trkCols: ['Group', 'Rows', 'Touched', 'Raw pred.', 'Calibrated', 'Closed beyond', 'Raw pred.', 'Calibrated'],
+    calNote: (n, d) => `Card probabilities are calibrated: the random-walk probabilities are corrected with the actual outcomes of ${n} tracked rows over ${d} evaluation days, refitted on every update. "Calibrated" in this table applies today's fit to all past rows, which is in-sample and flatters it; the real test is the rows added from now on.`,
+    calNone: (n, d) => `Probabilities not calibrated yet: ${n} rows over ${d} evaluation days so far; calibration starts automatically at 100 rows and 10 days.`,
+    sig: 'Direction signal tracking (experimental)', sigCols: ['Signal', 'Calls made', 'Direction right', 'Next day avg when bullish', 'Next day avg when bearish'],
+    sigNames: {s_zero: 'Price above / below zero gamma', s_flow: 'Call vs put premium', s_new: 'Large new positions, buy/sell side', s_skew: 'IV skew vs its own median'},
+    sigBase: p => `Baseline: always bullish is right ${p} of the time (share of up days)`,
+    sigReg: (a, na, b, nb) => `Gamma regime: next-day relative move ${a} after positive gamma (${na}), ${b} after negative gamma (${nb}). 1 = the ticker's usual move; only negative clearly above positive supports "negative gamma means bigger moves".`,
+    sigNote: (n, d) => `Recorded once per ticker in each after-close report and filled after the next session's close. ${n} filled over ${d} sessions. Tickers on the same day are highly correlated and comparing 4 signals invites luck; only months and hundreds of calls consistently above the baseline would mean anything. A statistical check, not investment advice.`,
+    sigDl: 'Download signal log CSV', sigCnt: (x, n) => `${x} (${n})`, trkAll: 'All', trkDl: 'Download tracking CSV',
+    foot: 'Cards list levels with touch probability ≥ 5% or within 2× the expected move, keeping at least the nearest level on each side. Call wall = strike with the largest call gamma at or up to 8% above spot; put wall = largest put gamma at or up to 8% below. A larger wall already broken within 2× the expected move is listed as a broken-wall trigger. Probabilities are a random-walk baseline (option implied volatility scaled by trading time; weekends and holidays excluded), calibrated against the tracked outcomes (not before 100 rows and 10 evaluation days), with no directional skill; "touch again" means from the current price before the close. Leveraged-ETF prices are for SPY / QQQ only: actual close after the close, otherwise 3× the underlying move; valid for the day only. Sign convention assumes dealers are long calls and short puts. Not investment advice.',
     gen: (g, tr) => `Generated ${g} (${tr === 'manual' ? 'manual update' : tr === 'live' ? 'intraday auto update' : 'scheduled'})`,
     visit: g => `Loaded the latest report (generated ${g}). It updates automatically on trading days: about every 15 minutes during the session, plus an after-close report; an open page checks for a new report every 5 minutes.`,
     visitOwner: 'Report owner: add a GitHub token in Settings and Update will recompute right away (changing the watchlist also needs the token).',
@@ -533,8 +549,24 @@ function trackHtml(r) {
   const keys = ['all', 'SPY', 'QQQ', 'zero', 'callWall', 'putWall', 'neg', 'pos', 'brokenPut', 'brokenCall', ...Object.keys(s).filter(k => !['all', 'SPY', 'QQQ', 'zero', 'callWall', 'putWall', 'neg', 'pos', 'brokenPut', 'brokenCall'].includes(k)).sort()];
   const name = k => k === 'all' ? t.trkAll : t.tags[k] || k;
   let h = `<div class="sec">${t.trk}</div><div class="c glass"><div class="tblwrap"><table><thead><tr>${t.trkCols.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>`;
-  for (const k of keys) { const g = s[k]; if (!g) continue; h += `<tr><td>${esc(name(k))}</td><td>${g.n}</td><td>${p(g.hit)}</td><td>${p(g.pred)}</td><td>${p(g.beyond)}</td><td>${p(g.predBeyond)}</td></tr>`; }
-  h += `</tbody></table></div><div class="src">${esc(t.trkNote(s.all.n))} <a href="data/tracking.csv" download style="color:var(--ac)">${t.trkDl}</a></div></div>`;
+  for (const k of keys) { const g = s[k]; if (!g) continue; h += `<tr><td>${esc(name(k))}</td><td>${g.n}</td><td>${p(g.hit)}</td><td>${p(g.pred)}</td><td>${p(g.cal ?? g.pred)}</td><td>${p(g.beyond)}</td><td>${p(g.predBeyond)}</td><td>${p(g.calBeyond ?? g.predBeyond)}</td></tr>`; }
+  const c = r.tracking.calib;
+  const cn = c ? (c.touch ? t.calNote(c.n, c.days) : t.calNone(c.n, c.days)) : '';
+  h += `</tbody></table></div><div class="src">${esc(t.trkNote(s.all.n))} ${esc(cn)} <a href="data/tracking.csv" download style="color:var(--ac)">${t.trkDl}</a></div></div>`;
+  return h;
+}
+function sigHtml(r) {
+  const t = T(), s = r.signals; if (!s || !s.n) return '';
+  const p = x => x == null ? '—' : Math.round(x * 100) + '%';
+  const rt = x => x == null ? '—' : (x > 0 ? '+' : '') + x.toFixed(2) + '%';
+  let h = `<div class="sec">${t.sig}</div><div class="c glass"><div class="tblwrap"><table><thead><tr>${t.sigCols.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>`;
+  for (const k of ['s_zero', 's_flow', 's_new', 's_skew']) {
+    const g = s.sig[k]; if (!g) continue;
+    h += `<tr><td>${esc(t.sigNames[k])}</td><td>${g.n}</td><td>${p(g.hit)}</td><td>${t.sigCnt(rt(g.longRet), g.nLong)}</td><td>${t.sigCnt(rt(g.shortRet), g.nShort)}</td></tr>`;
+  }
+  h += `</tbody></table></div><div class="src">${esc(t.sigBase(p(s.upShare)))}<br>`;
+  if (s.pos && s.neg) h += `${esc(t.sigReg(s.pos.rel == null ? '—' : s.pos.rel.toFixed(2), s.pos.n, s.neg.rel == null ? '—' : s.neg.rel.toFixed(2), s.neg.n))}<br>`;
+  h += `${esc(t.sigNote(s.n, s.days))} <a href="data/signals.csv" download style="color:var(--ac)">${t.sigDl}</a></div></div>`;
   return h;
 }
 const TAGC = {earnings: '#0a6cff', analyst: '#8a4dff', deal: '#00a3a3', legal: '#d23b2f', people: '#c26a00', policy: '#b8326e', capital: '#2f8f3a', product: '#5a6b7d'};
@@ -698,6 +730,7 @@ function render() {
   const notes = notesList(r, core);
   if (notes.length) h += `<div class="sec">${t.notes}</div><div class="notes glass"><ul>${notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul></div>`;
   h += trackHtml(r);
+  h += sigHtml(r);
   h += foot;
   $('main').innerHTML = h;
 }

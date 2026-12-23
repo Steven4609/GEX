@@ -86,8 +86,25 @@ def scan(t: str, j: dict, now: datetime) -> dict:
         r["legs"] = [{"cp": x["cp"], "K": x["K"], "vol": x["vol"], "side": x["side"]} for x in sorted(legs, key=lambda x: -x["vol"])[:3]]
     return {"t": t, "S": S0, "chg": d.get("price_change_percent"), "ts": j.get("timestamp"), "src": j.get("src", "cboe"),
             "callVol": int(tot["C"][0]), "putVol": int(tot["P"][0]), "callPrem": round(tot["C"][1]), "putPrem": round(tot["P"][1]),
-            "zdCallPrem": round(zd["C"][1]), "zdPutPrem": round(zd["P"][1]), "nUnusual": len(unusual), "top": top,
+            "zdCallPrem": round(zd["C"][1]), "zdPutPrem": round(zd["P"][1]), "nUnusual": len(unusual), "top": top, "skew": skew(rows),
             "most": [{**r, "new": r["oi"] == 0 or r["vol"] >= 1.5 * r["oi"]} for r in most]}, oi_map
+
+
+def skew(rows):
+    """隐含波动率偏斜：最接近 30 天（7–45 天内）的到期日里，delta 约 -0.25 的 put 与 delta 约 0.25 的 call
+    的隐含波动率之差（百分点）。数值越大，说明市场越愿意多付钱买下跌保护。取不到时返回 None。"""
+    exps = {}
+    for r in rows:
+        if 7 <= r["dte"] <= 45 and r["iv"] and r["delta"] is not None:
+            exps.setdefault(r["exp"], []).append(r)
+    if not exps:
+        return None
+    best = min(exps, key=lambda e: abs(exps[e][0]["dte"] - 30))
+    puts = [r["iv"] for r in exps[best] if r["cp"] == "P" and -0.35 <= r["delta"] <= -0.15]
+    calls = [r["iv"] for r in exps[best] if r["cp"] == "C" and 0.15 <= r["delta"] <= 0.35]
+    if not puts or not calls:
+        return None
+    return round((sum(puts) / len(puts) - sum(calls) / len(calls)) * 100, 2)
 
 
 def load_hist():

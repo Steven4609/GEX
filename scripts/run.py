@@ -375,14 +375,21 @@ def write_watchlist(spec: str):
 # ---------------------------------------------------------------- tracking
 TRACK_COLS = ["报告日期 date", "时段 session", "标的 ticker", "方向 dir", "价位 level", "类型 type", "报告时价格 price",
               "预测碰到 p_touch", "预测收在外侧 p_close", "评估日 eval_date", "实际碰到 touched", "实际收在外侧 closed_beyond",
-              "评估日收盘 eval_close", "报告时日高 rep_high", "报告时日低 rep_low", "数据源 src"]
+              "评估日收盘 eval_close", "报告时日高 rep_high", "报告时日低 rep_low", "数据源 src",
+              "原始预测碰到 p_touch_raw", "原始预测收在外侧 p_close_raw"]
+# “预测碰到 / 预测收在外侧”是报告上显示的几率（校准后）；“原始预测……”是随机游走模型的原始几率，校准只用原始几率拟合。
+# 加入校准之前的行没有原始列，读入时用前两列补上（那时显示的就是原始几率）。
 
 
 def track_read():
     if not TRACK.exists():
         return []
     with TRACK.open(encoding="utf-8-sig", newline="") as f:
-        return list(csv.reader(f))[1:]
+        rows = list(csv.reader(f))[1:]
+    for r in rows:
+        if len(r) < 18:
+            r += [""] * (16 - len(r)) + [r[7], r[8]]
+    return rows
 
 
 def track_write(rows):
@@ -430,7 +437,8 @@ def track_new(state, results):
         for l in s["lv"]:
             out.append([state["date"], seg, a["t"], "升穿" if l["dir"] == "up" else "跌破", l["K"], l["type"], s["S"],
                         f"{round(l['touch'] * 100)}%", f"{round(l['close'] * 100)}%", state["horizon"], "待定", "待定", "",
-                        "" if s["hi"] is None else s["hi"], "" if s["lo"] is None else s["lo"], src[a["t"]]])
+                        "" if s["hi"] is None else s["hi"], "" if s["lo"] is None else s["lo"], src[a["t"]],
+                        f"{round(l.get('touchRaw', l['touch']) * 100)}%", f"{round(l.get('closeRaw', l['close']) * 100)}%"])
     return out
 
 
@@ -468,23 +476,32 @@ def track_dedupe(rows):
     return [r for r in out if r is not None]
 
 
-def track_summary(rows):
-    """Hit rate vs. predicted average, by type and regime-free; shown on the page."""
+def track_summary(rows, cal=None):
+    """按类型、标的分组：实际碰到率 vs 原始预测平均 vs 校准后预测平均（用当前的校准参数换算全部行），显示在网页上。"""
+    import calib
+
+    cal = cal or {}
     groups = {}
     for r in rows:
         if r[10] not in ("是", "否"):
             continue
+        pt, pc = float(r[16].rstrip("%")) / 100, float(r[17].rstrip("%")) / 100
+        ct = calib.apply(pt, cal.get("touch"))
+        cc = min(ct, calib.apply(pc, cal.get("close")))
         for key in ("all", r[5], r[2]):
-            g = groups.setdefault(key, {"n": 0, "hit": 0, "pred": 0.0, "nb": 0, "beyond": 0, "predb": 0.0})
+            g = groups.setdefault(key, {"n": 0, "hit": 0, "pred": 0.0, "cal": 0.0, "nb": 0, "beyond": 0, "predb": 0.0, "calb": 0.0})
             g["n"] += 1
             g["hit"] += r[10] == "是"
-            g["pred"] += float(r[7].rstrip("%")) / 100
+            g["pred"] += pt
+            g["cal"] += ct
             if r[11] in ("是", "否"):
                 g["nb"] += 1
                 g["beyond"] += r[11] == "是"
-                g["predb"] += float(r[8].rstrip("%")) / 100
-    return {k: {"n": g["n"], "hit": round(g["hit"] / g["n"], 3), "pred": round(g["pred"] / g["n"], 3),
-                "beyond": round(g["beyond"] / g["nb"], 3) if g["nb"] else None, "predBeyond": round(g["predb"] / g["nb"], 3) if g["nb"] else None}
+                g["predb"] += pc
+                g["calb"] += cc
+    return {k: {"n": g["n"], "hit": round(g["hit"] / g["n"], 3), "pred": round(g["pred"] / g["n"], 3), "cal": round(g["cal"] / g["n"], 3),
+                "beyond": round(g["beyond"] / g["nb"], 3) if g["nb"] else None, "predBeyond": round(g["predb"] / g["nb"], 3) if g["nb"] else None,
+                "calBeyond": round(g["calb"] / g["nb"], 3) if g["nb"] else None}
             for k, g in groups.items()}
 
 
@@ -560,6 +577,14 @@ def main():
         raise SystemExit("compute.mjs 出错")
     res = json.loads(p.stdout)
     state = res["state"]
+    # 几率校准：用跟踪表里已评估的行修正随机游走几率（样本不够时不改），原始值保存在 touchRaw / closeRaw
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import calib
+
+    cal = calib.fit(track_read())
+    calib.apply_all(res["results"], cal)
+    calib.apply_all(state, cal)
+    log(f"几率校准：依据 {cal['n']} 行、{cal['days']} 个评估日；碰到 {cal['touch']}，收在外侧 {cal['close']}")
     state["label_mode"] = dec["mode"]
 
     events, ev_err, watch_news = None, None, None
@@ -618,6 +643,23 @@ def main():
     rows = track_dedupe(rows)
     track_write(rows)
 
+    # 方向信号跟踪（试验）：只在盘后报告记录和回填
+    import signals as sigmod
+
+    sig_filled = 0
+    try:
+        if dec["mode"] == "post":
+            import exchange_calendars as xc2
+
+            c2 = xc2.get_calendar("XNYS")
+            nxt = c2.next_session(pd.Timestamp(dec["session"])).strftime("%Y-%m-%d")
+            sig_filled, sig_sum = sigmod.update(dec["session"], nxt, state, (flow or {}).get("results"))
+            log(f"方向信号：回填 {sig_filled} 行")
+        sig_sum = sigmod.summary()
+    except Exception as e:
+        log("方向信号失败：" + str(e))
+        sig_sum = None
+
     report = {
         "generated": now.strftime("%Y-%m-%d %H:%M ET"),
         "generated_utc": pd.Timestamp.now(tz="UTC").strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -630,7 +672,8 @@ def main():
         "errors": fetch_errors + [{"t": e["t"], "error": e["error"], "recovered": False} for e in res["errors"]],
         "events": events, "eventsError": ev_err, "watchNews": watch_news, "flow": flow, "market": market, "marketError": market_err,
         "prev": prev, "state": state,
-        "tracking": {"filled": filled, "rows": len(rows), "summary": track_summary(rows)},
+        "tracking": {"filled": filled, "rows": len(rows), "summary": track_summary(rows, cal), "calib": cal},
+        "signals": sig_sum,
     }
     REPORTS.mkdir(parents=True, exist_ok=True)
     name = f"{now:%Y-%m-%d-%H%M}-{'live' if dec.get('live') else dec['mode']}.json"
