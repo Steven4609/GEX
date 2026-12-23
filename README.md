@@ -17,7 +17,8 @@ SPY / QQQ 和自选股的伽马敞口（GEX）小报。**交易日盘中约每 1
 | `data/translate_cache.json` | 新闻标题的中文翻译缓存 |
 | `data/occ/YYYY-MM-DD.csv.gz` | OCC 每天各标的期权成交量（保留 40 天），用来算全市场扫描的 20 日均量 |
 | `data/flow_history.json` | 最近 10 个交易日列出的异动合约，用于次日核对未平仓量 |
-| `data/tracking.csv` | 触发位跟踪表：手动更新和盘后报告的触发位、预测几率（盘中自动更新不写），盘后自动回填实际结果 |
+| `data/signals.csv` | 方向信号跟踪（试验）：每个盘后报告为每只标的记录 4 个期权方向信号，下一交易日回填实际涨跌 |
+| `data/tracking.csv` | 触发位跟踪表：手动更新和盘后报告的触发位、校准后和原始预测几率（盘中自动更新不写），盘后自动回填实际结果 |
 | `scripts/run.py` | 主脚本：判断交易日和时段、抓期权链、写结果、更新跟踪表 |
 | `scripts/compute.mjs` | 计算核心（与 Claude 定时任务的算法逐行一致） |
 | `scripts/events.py` | 事件栏（经济数据、联储讲话、财报、异动股新闻）和自选股要闻 |
@@ -29,6 +30,8 @@ SPY / QQQ 和自选股的伽马敞口（GEX）小报。**交易日盘中约每 1
 | `.github/workflows/prune.yml` | 每月 1 日自动清理 90 天以前的提交历史（文件不删），防止仓库越来越大；也可在 Actions 页面手动运行并改天数 |
 | `.github/workflows/kick.yml` | 接力任务：等到下一次更新时间，再启动更新任务 |
 | `scripts/next_kick.py` | 算出下一次自动更新的时间 |
+| `scripts/calib.py` | 几率校准：用跟踪表的实际结果修正随机游走几率（满 100 行、10 个评估日后生效） |
+| `scripts/signals.py` | 方向信号跟踪（试验） |
 | `.github/workflows/probe.yml` | 一次性测试：GitHub 服务器能否连上各数据源 |
 
 ## 数据源
